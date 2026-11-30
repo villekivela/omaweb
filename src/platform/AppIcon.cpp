@@ -37,20 +37,21 @@ namespace {
 
 } // namespace
 
-AppIconPaths AppIconPaths::fromEnvironment(const QString &dataRoot)
+AppIconPaths AppIconPaths::fromEnvironment(const QString &dataRoot, const QString &desktopFileName)
 {
     AppIconPaths paths;
     paths.omarchy = OmarchyThemePaths::fromEnvironment();
     const auto dataHome = qEnvironmentVariable("XDG_DATA_HOME");
     paths.userEntry = QDir(
         dataHome.isEmpty() ? QDir::home().filePath(QStringLiteral(".local/share")) : dataHome)
-                          .filePath(QStringLiteral("applications/omaweb.desktop"));
+                          .filePath(QStringLiteral("applications/%1.desktop").arg(desktopFileName));
     auto dataDirs = qEnvironmentVariable("XDG_DATA_DIRS");
     if (dataDirs.isEmpty()) {
         dataDirs = QStringLiteral("/usr/local/share:/usr/share");
     }
     for (const auto &directory : dataDirs.split(QLatin1Char(':'), Qt::SkipEmptyParts)) {
-        const auto entry = QDir(directory).filePath(QStringLiteral("applications/omaweb.desktop"));
+        const auto entry = QDir(directory).filePath(
+            QStringLiteral("applications/%1.desktop").arg(desktopFileName));
         // A desktop that lists the reader's own data directory here as well
         // would otherwise have the user entry copied from itself.
         if (entry != paths.userEntry && QFileInfo::exists(entry)) {

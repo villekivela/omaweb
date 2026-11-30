@@ -92,7 +92,8 @@ bool ControlSocket::listen(const QString &path)
     // named may sit in a directory that is not Omaweb's to change, and the
     // socket's own mode is what holds there: Qt binds it in a private directory
     // and moves it into place already closed to everyone else.
-    if (QFileInfo(directory).fileName() == u"omaweb"
+    if (const auto name = QFileInfo(directory).fileName();
+        (name == u"omaweb" || name == u"omaweb-ladybird")
         && ::chmod(QFile::encodeName(directory).constData(), S_IRWXU) != 0) {
         qWarning(
             "The Agent socket's directory %s could not be made private", qPrintable(directory));

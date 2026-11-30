@@ -119,7 +119,13 @@ namespace {
 } // namespace
 
 RunningBrowser::RunningBrowser(QObject *parent)
+    : RunningBrowser(Names {kBusName, kObjectPath}, parent)
+{
+}
+
+RunningBrowser::RunningBrowser(const Names &names, QObject *parent)
     : QObject(parent)
+    , m_names(names)
 {
     auto bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) {
@@ -132,10 +138,10 @@ RunningBrowser::RunningBrowser(QObject *parent)
     // the object first means a later launch never finds the name owned by a
     // process that cannot yet answer on it.
     new ApplicationAdaptor(this);
-    if (!bus.registerObject(kObjectPath, this)) {
+    if (!bus.registerObject(m_names.objectPath, this)) {
         return;
     }
-    m_primary = bus.registerService(kBusName);
+    m_primary = bus.registerService(m_names.busName);
 }
 
 RunningBrowser::~RunningBrowser()
@@ -145,9 +151,9 @@ RunningBrowser::~RunningBrowser()
         return;
     }
     if (m_primary) {
-        bus.unregisterService(kBusName);
+        bus.unregisterService(m_names.busName);
     }
-    bus.unregisterObject(kObjectPath);
+    bus.unregisterObject(m_names.objectPath);
 }
 
 bool RunningBrowser::isPrimary() const { return m_primary; }
@@ -165,7 +171,8 @@ RunningBrowser::HandOver RunningBrowser::handOver(
 
     // An address to open, or nothing to open and a browser to come forward.
     const auto method = url.isValid() ? QStringLiteral("Open") : QStringLiteral("Activate");
-    auto message = QDBusMessage::createMethodCall(kBusName, kObjectPath, kInterface, method);
+    auto message
+        = QDBusMessage::createMethodCall(m_names.busName, m_names.objectPath, kInterface, method);
     if (url.isValid()) {
         // Encoded, because the running browser parses it strictly: the decoded form of a link
         // with a space or a newline in its query is not an address to it, and
@@ -189,7 +196,7 @@ RunningBrowser::HandOver RunningBrowser::handOver(
     // name and is still shutting down never answers, so the name is watched as
     // well as the reply.
     QEventLoop waiting;
-    QDBusServiceWatcher owner(kBusName, bus, QDBusServiceWatcher::WatchForUnregistration);
+    QDBusServiceWatcher owner(m_names.busName, bus, QDBusServiceWatcher::WatchForUnregistration);
     QObject::connect(
         &owner, &QDBusServiceWatcher::serviceUnregistered, &waiting, &QEventLoop::quit);
     QDBusPendingCallWatcher reply(bus.asyncCall(message, static_cast<int>(patience.count())));
@@ -203,8 +210,8 @@ RunningBrowser::HandOver RunningBrowser::handOver(
     // A call that timed out is not one the browser never got. It is in that
     // browser's queue, so sending it again would open the page twice. One it
     // refused is not, but a browser beside it would still share its profiles.
-    return bus.interface()->isServiceRegistered(kBusName) ? HandOver::Unanswered
-                                                          : HandOver::NoBrowser;
+    return bus.interface()->isServiceRegistered(m_names.busName) ? HandOver::Unanswered
+                                                                 : HandOver::NoBrowser;
 }
 
 } // namespace omaweb

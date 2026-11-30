@@ -255,6 +255,8 @@ std::unique_ptr<Shell> Shell::start(
     const auto &config = s.configuration;
     const auto &arguments = config.arguments;
 
+    // Before anything claims a name or a path that the two browsers could share.
+    EngineVariant::setCurrent(config.variant);
     omaweb::installWindowChrome(&application);
     const auto catalogueDirectories = omaweb::catalogueDirectories(config.translationsDirectory);
     const auto localeChoice = omaweb::localeChoice();
@@ -268,7 +270,7 @@ std::unique_ptr<Shell> Shell::start(
     // window rules key on. Left unset, Qt derives one from the executable or
     // the application name, and which of those it picks is Qt's business
     // rather than a name a reader can write a rule against.
-    QGuiApplication::setDesktopFileName(config.desktopFileName);
+    QGuiApplication::setDesktopFileName(EngineVariant::desktopFileName(config.variant));
     s.configRoot = omaweb::configRootFromEnvironment(config.variant);
     const auto &configRoot = s.configRoot;
 
@@ -280,7 +282,8 @@ std::unique_ptr<Shell> Shell::start(
     //
     // `--validate-qml` loads the shell and leaves; it is not a reader opening
     // the browser, and handing it to another process would check nothing.
-    s.runningBrowser = std::make_unique<RunningBrowser>();
+    s.runningBrowser = std::make_unique<RunningBrowser>(RunningBrowser::Names {
+        EngineVariant::busName(config.variant), EngineVariant::busObjectPath(config.variant)});
     auto &runningBrowser = *s.runningBrowser;
     s.validatingQml = arguments.contains(QStringLiteral("--validate-qml"));
     if (!runningBrowser.isPrimary() && !s.validatingQml) {
@@ -486,7 +489,8 @@ std::unique_ptr<Shell> Shell::start(
     // Sync brought from another machine first reaches this one, and again
     // whenever it changes.
     s.appIcon = std::make_unique<AppIconLauncher>(
-        AppIconPaths::fromEnvironment(dataRoot()), config.omarchyIconTemplatePath);
+        AppIconPaths::fromEnvironment(dataRoot(), EngineVariant::desktopFileName(config.variant)),
+        config.omarchyIconTemplatePath);
     auto *appIcon = s.appIcon.get();
     const auto followAppIcon = [appIcon, settingsFile] {
         appIcon->setChoice(

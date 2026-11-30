@@ -152,6 +152,7 @@ private slots:
     void cleanupTestCase();
     void cleanup();
     void handsOverTheLaunchersActivationToken();
+    void aLadybirdBrowserDoesNotAnswerForTheQtOne();
     void asksForTheBrowserWithTheLaunchersActivationToken();
     void handsAnEncodedLinkOverWhole();
     void comesForwardWithTheTokenALinkArrivesWith();
@@ -225,6 +226,19 @@ void RunningBrowserTest::handsOverTheLaunchersActivationToken()
     QCOMPARE(received->platformData.value(kActivationToken).toString(),
         QStringLiteral("token-from-the-launcher"));
     QVERIFY(!received->platformData.contains(kPrivateWindow));
+}
+
+// Both browsers run at once. The Qt browser already holds its name, and a
+// Ladybird browser started beside it is a browser of its own: it claims its own
+// name and hands its links to no one.
+void RunningBrowserTest::aLadybirdBrowserDoesNotAnswerForTheQtOne()
+{
+    RunningBrowser ladybird(
+        {QStringLiteral("dev.omaweb.ladybird"), QStringLiteral("/dev/omaweb/ladybird")});
+
+    QVERIFY(ladybird.isPrimary());
+    QCOMPARE(ladybird.handOver(QUrl(QStringLiteral("https://example.org/"))), HandOver::NoBrowser);
+    QVERIFY(!m_running->received().has_value());
 }
 
 void RunningBrowserTest::asksForTheBrowserWithTheLaunchersActivationToken()

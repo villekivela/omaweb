@@ -35,7 +35,6 @@ struct ShellConfiguration {
     QString engineId;
     QString version;
     bool versionDerived = false;
-    QString desktopFileName;
     QString translationsDirectory;
     QString themePath;
     QString defaultKeybindingsPath;

@@ -173,7 +173,6 @@ int main(int argc, char *argv[])
     configuration.engineId = QStringLiteral("qt");
     configuration.version = QStringLiteral(OMAWEB_VERSION);
     configuration.versionDerived = OMAWEB_VERSION_DERIVED;
-    configuration.desktopFileName = QStringLiteral("omaweb");
     configuration.translationsDirectory = QStringLiteral(OMAWEB_TRANSLATIONS_DIRECTORY);
     configuration.themePath = QStringLiteral(OMAWEB_THEME_PATH);
     configuration.defaultKeybindingsPath = QStringLiteral(OMAWEB_DEFAULT_KEYBINDINGS_PATH);
