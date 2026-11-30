@@ -81,7 +81,7 @@ build() {
 
 package_omaweb-ladybird-engine() {
     pkgdesc="Ladybird $_ladybird and the bridge Omaweb drives it through (experimental)"
-    depends=('qt6-base' 'qt6-wayland' 'libsecret' 'vulkan-icd-loader' 'libpulse' 'libglvnd')
+    depends=('qt6-base' 'qt6-wayland' 'libsecret' 'vulkan-icd-loader' 'libpulse' 'libglvnd' 'ffmpeg')
     optdepends=('vulkan-driver: GPU painting; without one Ladybird paints on the CPU')
 
     cd "$srcdir/ladybird-$_ladybird"

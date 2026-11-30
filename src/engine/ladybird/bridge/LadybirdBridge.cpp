@@ -57,7 +57,7 @@ namespace {
                 refresh();
             };
             m_view->on_web_content_crashed = [this](auto reason) {
-                QString what;
+                QString what = QStringLiteral("unknown");
                 switch (reason) {
                 case WebView::ViewImplementation::WebContentCrashReason::ProcessCrash:
                     what = QStringLiteral("process-crash");
@@ -159,6 +159,7 @@ namespace {
         }
 
         std::unique_ptr<QWidget> m_host;
+        // A child of m_host, so it lives exactly as long as it.
         Ladybird::WebContentView *m_view = nullptr;
         bool m_painted = false;
     };
@@ -202,6 +203,8 @@ int run()
 
 void shutdown() { s_application = nullptr; }
 
+// The Hub owns one profile per process, the one it was started with, so the
+// Space's profile path has nothing to select yet (ADR 0074).
 PageBackend *createPage(const QString &, QObject *parent) { return new HubPage(parent); }
 
 } // namespace omaweb::bridge

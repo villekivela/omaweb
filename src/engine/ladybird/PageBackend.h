@@ -32,7 +32,7 @@ struct PageState {
 
 // One page of the Ladybird engine, seen from Omaweb. Qt types only: the
 // Ladybird tree's own types stay on the other side of the bridge that
-// implements this (ADR 0073).
+// implements this (ADR 0074).
 class PageBackend : public QObject {
     Q_OBJECT
 

@@ -21,6 +21,8 @@ int main(int argc, char **argv)
     omaweb::registerLadybirdTypes();
     omaweb::setPageBackendFactory(omaweb::bridge::createPage);
 
+    const auto ladybird
+        = QStringLiteral("Ladybird %1").arg(QStringLiteral(OMAWEB_LADYBIRD_REVISION));
     omaweb::ShellConfiguration configuration;
     configuration.variant = omaweb::EngineVariant::Ladybird;
     configuration.engineId = QStringLiteral("ladybird");
@@ -41,7 +43,7 @@ int main(int argc, char **argv)
     configuration.iconFontUrl = QStringLiteral(OMAWEB_ICON_FONT_URL);
     configuration.engineVersions = {
         QStringLiteral("Omaweb %1").arg(QStringLiteral(OMAWEB_VERSION)),
-        QStringLiteral("Ladybird %1").arg(QStringLiteral(OMAWEB_LADYBIRD_REVISION)),
+        ladybird,
     };
     // Ladybird's Hub owns one profile, so a Private window has none to use yet.
     configuration.privateWindowsAvailable = false;
@@ -63,8 +65,8 @@ int main(int argc, char **argv)
         context->setContextProperty(
             QString::fromLatin1(name), QVariant::fromValue<QObject *>(nullptr));
     }
-    omaweb::RuntimeSecurity runtimeSecurity(omaweb::SandboxHost::fromEnvironment(),
-        {QStringLiteral("Ladybird %1").arg(QStringLiteral(OMAWEB_LADYBIRD_REVISION)), {}, {}});
+    omaweb::RuntimeSecurity runtimeSecurity(
+        omaweb::SandboxHost::fromEnvironment(), {ladybird, {}, {}});
     omaweb::registerRuntimeSecurity(&runtimeSecurity);
     shell->load();
     exitCode = shell->exec();

@@ -1,9 +1,9 @@
 #pragma once
 
-#include <QJsonValue>
-#include <QList>
 #include "EngineVariant.h"
 
+#include <QJsonValue>
+#include <QList>
 #include <QString>
 #include <QStringList>
 #include <QUrl>

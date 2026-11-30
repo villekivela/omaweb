@@ -12,7 +12,7 @@
 
 class QCoreApplication;
 
-// The one library built inside Ladybird's tree (ADR 0073). It speaks Ladybird's
+// The one library built inside Ladybird's tree (ADR 0074). It speaks Ladybird's
 // Hub protocol through Ladybird's own client and says the rest in Qt types, so
 // nothing of Ladybird's headers, allocator or compile flags reaches Omaweb.
 namespace omaweb::bridge {

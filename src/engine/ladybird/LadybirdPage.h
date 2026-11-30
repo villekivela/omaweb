@@ -29,9 +29,6 @@ class LadybirdPage : public QObject, public QQmlParserStatus {
     Q_PROPERTY(int renderProcessPid READ renderProcessPid NOTIFY renderProcessPidChanged FINAL)
     // The Space's profile directory, read once when the page is made.
     Q_PROPERTY(QString profilePath READ profilePath WRITE setProfilePath FINAL)
-    // Whether the process that drew the page is gone and the page has not been
-    // reloaded since.
-    Q_PROPERTY(bool crashed READ crashed NOTIFY crashedChanged FINAL)
     Q_PROPERTY(int capabilities READ capabilities CONSTANT FINAL)
 
 public:
@@ -48,7 +45,6 @@ public:
     int renderProcessPid() const { return m_backend ? m_backend->state().renderProcessPid : 0; }
     QString profilePath() const { return m_profilePath; }
     void setProfilePath(const QString &path) { m_profilePath = path; }
-    bool crashed() const { return m_crashed; }
     int capabilities() const { return int(ladybirdCapabilities()); }
 
     Q_INVOKABLE void goBack();
@@ -73,7 +69,6 @@ signals:
     void canGoForwardChanged();
     void documentPaintedChanged();
     void renderProcessPidChanged();
-    void crashedChanged();
     void renderProcessGone(const QString &reason);
     void frameReady();
 
@@ -84,7 +79,6 @@ private:
     QString m_profilePath;
     QUrl m_requestedUrl;
     PageState m_shown;
-    bool m_crashed = false;
 };
 
 void registerLadybirdTypes();

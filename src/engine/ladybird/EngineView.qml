@@ -102,6 +102,7 @@ Item {
     function reloadPage() {
         page.reload();
     }
+    // Ladybird has no cache bypass to ask for, so this is an ordinary reload.
     function reloadPageBypassingCache() {
         page.reload();
     }

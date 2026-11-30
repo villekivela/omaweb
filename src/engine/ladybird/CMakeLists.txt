@@ -10,8 +10,14 @@ add_library(omaweb-engine-ladybird STATIC
     PageBackend.h
 )
 target_include_directories(omaweb-engine-ladybird PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(omaweb-engine-ladybird PUBLIC omaweb-engine-api omaweb-dmabuf-frames Qt6::Core Qt6::Gui Qt6::Qml
-    Qt6::Quick)
+target_link_libraries(omaweb-engine-ladybird PUBLIC
+    omaweb-engine-api
+    omaweb-dmabuf-frames
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Qml
+    Qt6::Quick
+)
 omaweb_strict_target(omaweb-engine-ladybird)
 
 if(BUILD_TESTING)

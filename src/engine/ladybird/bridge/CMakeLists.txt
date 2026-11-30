@@ -1,6 +1,6 @@
 # Built inside Ladybird's tree, not Omaweb's: Ladybird's patched build adds this
 # directory with add_subdirectory(), after its own targets exist. It is the only
-# part of Omaweb that sees Ladybird's headers (ADR 0073).
+# part of Omaweb that sees Ladybird's headers (ADR 0074).
 get_filename_component(omaweb_source "${CMAKE_CURRENT_LIST_DIR}/../../../.." ABSOLUTE)
 
 add_library(omaweb_ladybird_bridge SHARED
@@ -18,8 +18,9 @@ target_include_directories(omaweb_ladybird_bridge PUBLIC
 target_compile_definitions(omaweb_ladybird_bridge PRIVATE OMAWEB_LADYBIRD_BRIDGE_BUILD)
 target_link_libraries(omaweb_ladybird_bridge PRIVATE ladybird_impl)
 # The vcpkg libcurl is unversioned and would shadow the system one that Qt and
-# libproxy link; naming the system one keeps OpenSSL 3 and 4 apart.
-target_link_libraries(omaweb_ladybird_bridge PRIVATE /usr/lib/libcurl.so.4)
+# libproxy link; naming the system one keeps OpenSSL 3 and 4 apart. Arch puts
+# it there, and the package builds on Arch.
+target_link_libraries(omaweb_ladybird_bridge PRIVATE "/usr/lib/libcurl.so.4")
 set_target_properties(omaweb_ladybird_bridge PROPERTIES
     AUTOMOC ON
     CXX_VISIBILITY_PRESET hidden

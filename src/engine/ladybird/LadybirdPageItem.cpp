@@ -60,7 +60,7 @@ void LadybirdPageItem::setPage(LadybirdPage *page)
     m_page = page;
     if (m_page) {
         connect(m_page, &LadybirdPage::frameReady, this, &QQuickItem::update);
-        m_page->resize(size().toSize(), 1.0);
+        m_page->resize(size().toSize(), window() ? window()->effectiveDevicePixelRatio() : 1.0);
     }
     update();
     emit pageChanged();

@@ -45,11 +45,8 @@ void LadybirdPage::componentComplete()
     m_backend = make(m_profilePath, this);
     connect(m_backend, &PageBackend::stateChanged, this, &LadybirdPage::backendStateChanged);
     connect(m_backend, &PageBackend::frameReady, this, &LadybirdPage::frameReady);
-    connect(m_backend, &PageBackend::crashed, this, [this](const QString &reason) {
-        m_crashed = true;
-        emit crashedChanged();
-        emit renderProcessGone(reason);
-    });
+    connect(m_backend, &PageBackend::crashed, this,
+        [this](const QString &reason) { emit renderProcessGone(reason); });
     if (m_requestedUrl.isValid()) {
         m_backend->load(m_requestedUrl);
     }
@@ -99,10 +96,6 @@ void LadybirdPage::reload()
 {
     if (!m_backend) {
         return;
-    }
-    if (m_crashed) {
-        m_crashed = false;
-        emit crashedChanged();
     }
     m_backend->reload();
 }
