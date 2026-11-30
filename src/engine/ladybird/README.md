@@ -1,10 +1,20 @@
 # Ladybird adapter
 
 The Ladybird adapter belongs to a separately configured build, `OMAWEB_BUILD_LADYBIRD`, and never
-enters the default Qt dependency graph. Until the adapter lands, `ladybirdCapabilities()` in the
-engine contract reports only navigation and a persistent profile. Its first implementation may use
-bitmap painting only for functional checks; daily-driver qualification requires a Qt Quick texture
-path and preservation of Ladybird's upstream helper-process sandbox.
+enters the default Qt dependency graph. It is `EngineView.qml` and `LadybirdPage` over a
+`PageBackend`, which the bridge in `bridge/` implements inside Ladybird's own tree
+([ADR 0074](../../../docs/adr/0074-drive-ladybird-through-a-bridge-built-in-its-tree.md)).
+`ladybirdCapabilities()` reports navigation, a persistent profile and renderer recovery, and every
+other capability is off until the adapter passes the engine contract for it.
+
+Pages are drawn through a Qt Quick texture: the GPU frame is imported from its dma-buf by
+`DmaBufTexturePool`, and a frame painted on the CPU is drawn as an image. The upstream
+helper-process sandbox is Ladybird's and is not touched.
+
+The tests that need no Ladybird run with the `ladybird` preset and a fake `PageBackend`
+(`tst_ladybirdengineview.cpp`). The tests that drive the real Hub and WebContent
+(`tst_ladybirdbridge.cpp`) are built inside Ladybird's tree with the bridge, as the package does:
+`cmake --build <ladybird build> --target omaweb_ladybird_bridge_tests`.
 
 The engine contract requires a page the shell has stopped for want of a reader to keep its document
 and everything it holds, so clearing the decision continues the page rather than loading it again.
