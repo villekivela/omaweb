@@ -7,6 +7,7 @@
 #include <QStringList>
 #include <QUrl>
 
+#include <functional>
 #include <memory>
 
 class QGuiApplication;
@@ -61,6 +62,9 @@ struct ShellConfiguration {
     bool privateWindowsAvailable = true;
     DiagnosticOverrides diagnosticOverrides;
     QStringList arguments;
+    // What runs the event loop, where the engine owns it. Empty runs the
+    // application's own.
+    std::function<int()> execute;
 };
 
 // The part of a browser that does not depend on the engine under it: the

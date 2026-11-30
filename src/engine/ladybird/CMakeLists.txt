@@ -5,10 +5,13 @@ message(STATUS "Ladybird variant: pinned at ${omaweb_ladybird_revision}")
 add_library(omaweb-engine-ladybird STATIC
     LadybirdPage.cpp
     LadybirdPage.h
+    LadybirdPageItem.cpp
+    LadybirdPageItem.h
     PageBackend.h
 )
 target_include_directories(omaweb-engine-ladybird PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(omaweb-engine-ladybird PUBLIC omaweb-engine-api Qt6::Core Qt6::Qml)
+target_link_libraries(omaweb-engine-ladybird PUBLIC omaweb-engine-api omaweb-dmabuf-frames Qt6::Core Qt6::Gui Qt6::Qml
+    Qt6::Quick)
 omaweb_strict_target(omaweb-engine-ladybird)
 
 if(BUILD_TESTING)
@@ -33,3 +36,36 @@ if(BUILD_TESTING)
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
     )
 endif()
+
+# The browser itself, which needs the shell target the root file defines after
+# this directory, so the root calls this once that exists. It is built only
+# where the bridge has been built inside Ladybird's tree and is named here.
+set(OMAWEB_LADYBIRD_BRIDGE_LIBRARY "" CACHE FILEPATH
+    "libomaweb_ladybird_bridge.so, built inside Ladybird's tree")
+function(omaweb_add_ladybird_browser)
+    if(NOT OMAWEB_LADYBIRD_BRIDGE_LIBRARY)
+        return()
+    endif()
+    add_library(omaweb-ladybird-bridge SHARED IMPORTED)
+    set_target_properties(omaweb-ladybird-bridge PROPERTIES
+        IMPORTED_LOCATION "${OMAWEB_LADYBIRD_BRIDGE_LIBRARY}"
+        INTERFACE_INCLUDE_DIRECTORIES "${CMAKE_SOURCE_DIR}/src/engine/ladybird/bridge")
+    qt_add_executable(omaweb-ladybird "${CMAKE_SOURCE_DIR}/src/engine/ladybird/main.cpp")
+    target_link_libraries(omaweb-ladybird PRIVATE
+        omaweb-core
+        omaweb-ui
+        omaweb-shell
+        omaweb-quickshell-shim
+        omaweb-engine-ladybird
+        omaweb-ladybird-bridge
+        omaweb-platform
+        Qt6::Gui
+        Qt6::Qml
+        Qt6::Quick
+    )
+    omaweb_configure_qml(omaweb-ladybird "src/engine/ladybird/EngineView.qml"
+        "src/engine/ladybird/EngineProfile.qml" "Omaweb.Engine.Ladybird")
+    target_compile_definitions(omaweb-ladybird PRIVATE
+        OMAWEB_LADYBIRD_REVISION="${omaweb_ladybird_revision}")
+    omaweb_strict_target(omaweb-ladybird)
+endfunction()

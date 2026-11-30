@@ -17,6 +17,11 @@ Item {
         onRenderProcessGone: reason => root.rendererFailed(reason)
     }
 
+    LadybirdPageItem {
+        anchors.fill: parent
+        page: page
+    }
+
     property alias currentUrl: page.url
     readonly property string pageTitle: page.title
     readonly property url pageIconUrl: page.iconUrl

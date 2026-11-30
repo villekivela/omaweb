@@ -1,5 +1,7 @@
 #include "LadybirdPage.h"
 
+#include "LadybirdPageItem.h"
+
 #include <QDebug>
 #include <QQmlEngine>
 
@@ -20,6 +22,7 @@ PageBackendFactory pageBackendFactory() { return factory(); }
 void registerLadybirdTypes()
 {
     qmlRegisterType<LadybirdPage>("Omaweb.Engine.Ladybird", 1, 0, "LadybirdPage");
+    qmlRegisterType<LadybirdPageItem>("Omaweb.Engine.Ladybird", 1, 0, "LadybirdPageItem");
 }
 
 LadybirdPage::LadybirdPage(QObject *parent)
@@ -36,6 +39,7 @@ void LadybirdPage::componentComplete()
     }
     m_backend = make(m_profilePath, this);
     connect(m_backend, &PageBackend::stateChanged, this, &LadybirdPage::backendStateChanged);
+    connect(m_backend, &PageBackend::frameReady, this, &LadybirdPage::frameReady);
     connect(m_backend, &PageBackend::crashed, this, [this](const QString &reason) {
         m_crashed = true;
         emit crashedChanged();
@@ -90,6 +94,23 @@ void LadybirdPage::reload()
         emit crashedChanged();
     }
     m_backend->reload();
+}
+
+void LadybirdPage::resize(const QSize &size, qreal devicePixelRatio)
+{
+    if (m_backend) {
+        m_backend->resize(size, devicePixelRatio);
+    }
+}
+
+bool LadybirdPage::displayedFrame(DmaBufFrame *frame) const
+{
+    return m_backend && m_backend->displayedFrame(frame);
+}
+
+QImage LadybirdPage::displayedImage() const
+{
+    return m_backend ? m_backend->displayedImage() : QImage();
 }
 
 void LadybirdPage::stop()

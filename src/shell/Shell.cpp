@@ -731,7 +731,7 @@ int Shell::exec()
         QTimer::singleShot(0, s.application, &QCoreApplication::quit);
     }
 
-    return s.application->exec();
+    return s.configuration.execute ? s.configuration.execute() : s.application->exec();
 }
 
 } // namespace omaweb

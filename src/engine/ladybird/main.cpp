@@ -1,0 +1,60 @@
+// The Ladybird variant's entry point: Ladybird's side is started through the
+// bridge, and the shell every engine shares is built around it.
+#include "EngineVariant.h"
+#include "LadybirdBridge.h"
+#include "LadybirdPage.h"
+#include "Shell.h"
+
+#include <QGuiApplication>
+#include <QQmlContext>
+#include <QUrl>
+
+int main(int argc, char **argv)
+{
+    auto *core = omaweb::bridge::start(argc, argv);
+    auto *application = qobject_cast<QGuiApplication *>(core);
+    if (!application) {
+        return 1;
+    }
+    omaweb::registerLadybirdTypes();
+    omaweb::setPageBackendFactory(omaweb::bridge::createPage);
+
+    omaweb::ShellConfiguration configuration;
+    configuration.variant = omaweb::EngineVariant::Ladybird;
+    configuration.engineId = QStringLiteral("ladybird");
+    configuration.version = QStringLiteral(OMAWEB_VERSION);
+    configuration.versionDerived = OMAWEB_VERSION_DERIVED;
+    configuration.translationsDirectory = QStringLiteral(OMAWEB_TRANSLATIONS_DIRECTORY);
+    configuration.themePath = QStringLiteral(OMAWEB_THEME_PATH);
+    configuration.defaultKeybindingsPath = QStringLiteral(OMAWEB_DEFAULT_KEYBINDINGS_PATH);
+    configuration.keyboardNavigationScriptPath
+        = QStringLiteral(OMAWEB_KEYBOARD_NAVIGATION_SCRIPT_PATH);
+    configuration.omarchyTemplatePath = QStringLiteral(OMAWEB_OMARCHY_TEMPLATE_PATH);
+    configuration.omarchyIconTemplatePath = QStringLiteral(OMAWEB_OMARCHY_ICON_TEMPLATE_PATH);
+    configuration.uiDirectory = QStringLiteral(OMAWEB_UI_DIRECTORY);
+    configuration.omarchyImportPath = QStringLiteral(OMAWEB_OMARCHY_IMPORT_PATH);
+    configuration.mainQmlUrl = QStringLiteral(OMAWEB_MAIN_QML_URL);
+    configuration.engineViewUrl = QStringLiteral(OMAWEB_ENGINE_VIEW_URL);
+    configuration.engineProfileUrl = QStringLiteral(OMAWEB_ENGINE_PROFILE_URL);
+    configuration.iconFontUrl = QStringLiteral(OMAWEB_ICON_FONT_URL);
+    configuration.engineVersions = {
+        QStringLiteral("Omaweb %1").arg(QStringLiteral(OMAWEB_VERSION)),
+        QStringLiteral("Ladybird %1").arg(QStringLiteral(OMAWEB_LADYBIRD_REVISION)),
+    };
+    // Ladybird's Hub owns one profile, so a Private window has none to use yet.
+    configuration.privateWindowsAvailable = false;
+    configuration.execute = [] { return omaweb::bridge::run(); };
+    for (int i = 0; i < argc; ++i) {
+        configuration.arguments << QString::fromLocal8Bit(argv[i]);
+    }
+
+    int exitCode = 0;
+    const auto shell = omaweb::Shell::start(*application, std::move(configuration), exitCode);
+    if (!shell) {
+        omaweb::bridge::shutdown();
+        return exitCode;
+    }
+    shell->load();
+    exitCode = shell->exec();
+    return exitCode;
+}

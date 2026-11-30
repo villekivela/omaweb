@@ -57,6 +57,9 @@ public:
     // process again.
     Q_INVOKABLE void reload();
     Q_INVOKABLE void stop();
+    void resize(const QSize &size, qreal devicePixelRatio);
+    bool displayedFrame(DmaBufFrame *frame) const;
+    QImage displayedImage() const;
 
     void classBegin() override { }
     void componentComplete() override;
@@ -72,6 +75,7 @@ signals:
     void renderProcessPidChanged();
     void crashedChanged();
     void renderProcessGone(const QString &reason);
+    void frameReady();
 
 private:
     void backendStateChanged();
