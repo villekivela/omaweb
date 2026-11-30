@@ -1,6 +1,10 @@
 #pragma once
 
+#include "DmaBufFrame.h"
+
+#include <QImage>
 #include <QObject>
+#include <QSize>
 #include <QString>
 #include <QUrl>
 
@@ -42,8 +46,26 @@ public:
     virtual void goForward() = 0;
     virtual void reload() = 0;
     virtual void stop() = 0;
+    // The size the page is laid out at, in device-independent pixels.
+    virtual void resize(const QSize &size, qreal devicePixelRatio)
+    {
+        Q_UNUSED(size)
+        Q_UNUSED(devicePixelRatio)
+    }
+
+    // The frame on show, as a GPU buffer when the engine painted on the GPU,
+    // otherwise as an image. The file descriptor in the first is the engine's,
+    // good until the next frame is asked for and never to be closed here.
+    virtual bool displayedFrame(DmaBufFrame *frame) const
+    {
+        Q_UNUSED(frame)
+        return false;
+    }
+    virtual QImage displayedImage() const { return {}; }
 
 signals:
+    // A new frame is ready to be drawn.
+    void frameReady();
     // Something in `state()` changed.
     void stateChanged();
     // The process that draws the page is gone. Omaweb and the Space's
