@@ -758,8 +758,6 @@ add_library(omaweb-engine-api STATIC
     src/engine/api/ContentBlockerContract.cpp
     src/engine/api/ContentBlockerContract.h
     src/engine/api/EngineCapabilities.h
-    src/engine/api/DmaBufTexturePool.cpp
-    src/engine/api/DmaBufTexturePool.h
     src/engine/api/EngineViewContract.cpp
     src/engine/api/EngineViewContract.h
     src/engine/api/CertificateChain.cpp
@@ -772,10 +770,7 @@ add_library(omaweb-engine-api STATIC
     src/engine/api/QmlContract.h
 )
 target_include_directories(omaweb-engine-api PUBLIC src/engine/api)
-# The dma-buf texture pool imports an engine's GPU frames through EGL.
-pkg_check_modules(OMAWEB_EGL REQUIRED IMPORTED_TARGET egl glesv2)
-target_link_libraries(omaweb-engine-api PUBLIC Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml
-    PkgConfig::OMAWEB_EGL)
+target_link_libraries(omaweb-engine-api PUBLIC Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml)
 target_compile_definitions(omaweb-engine-api PUBLIC
     OMAWEB_KNOWN_EXTENSIONS=$<BOOL:${OMAWEB_KNOWN_EXTENSIONS}>
     OMAWEB_CNAME_UNCLOAKING=$<BOOL:${OMAWEB_CNAME_UNCLOAKING}>
@@ -2106,11 +2101,21 @@ if(BUILD_TESTING)
     omaweb_strict_target(omaweb-certificate-chain-tests)
     add_test(NAME omaweb-certificate-chain COMMAND omaweb-certificate-chain-tests)
 
+    # The pool belongs to engines that paint on the GPU, so the Qt browser does
+    # not link it: only this test, and the Ladybird variant, do.
+    pkg_check_modules(OMAWEB_EGL QUIET IMPORTED_TARGET egl glesv2)
     pkg_check_modules(GBM QUIET IMPORTED_TARGET gbm)
-    if(TARGET PkgConfig::GBM)
+    if(TARGET PkgConfig::OMAWEB_EGL AND TARGET PkgConfig::GBM)
+        add_library(omaweb-dmabuf-frames STATIC
+            src/engine/dmabuf/DmaBufTexturePool.cpp
+            src/engine/dmabuf/DmaBufTexturePool.h
+        )
+        target_include_directories(omaweb-dmabuf-frames PUBLIC src/engine/dmabuf)
+        target_link_libraries(omaweb-dmabuf-frames PUBLIC Qt6::Core PkgConfig::OMAWEB_EGL)
+        omaweb_strict_target(omaweb-dmabuf-frames)
         qt_add_executable(omaweb-dmabuf-texture-pool-tests tests/engine/tst_dmabuftexturepool.cpp)
         target_link_libraries(omaweb-dmabuf-texture-pool-tests PRIVATE
-            omaweb-engine-api PkgConfig::GBM Qt6::Test)
+            omaweb-dmabuf-frames PkgConfig::GBM Qt6::Test)
         omaweb_strict_target(omaweb-dmabuf-texture-pool-tests)
         add_test(NAME omaweb-dmabuf-texture-pool COMMAND omaweb-dmabuf-texture-pool-tests)
     endif()
