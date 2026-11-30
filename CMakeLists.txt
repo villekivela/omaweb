@@ -241,12 +241,6 @@ endif()
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/content-blocker/LADYBIRD_REVISION"
     omaweb_ladybird_revision LIMIT_COUNT 1)
 
-# The Ladybird variant is its own build (ADR 0073). Nothing of it is configured
-# unless a preset asks, so a Qt edit never reaches it.
-if(OMAWEB_BUILD_LADYBIRD)
-    add_subdirectory(src/engine/ladybird)
-endif()
-
 # uBlock Origin's scriptlet library and substitute resources. The content
 # blocker builds their descriptor files into its own binary, so the pin belongs
 # to the bootstrap rather than to this build; the integrity test below is what
@@ -778,6 +772,13 @@ target_compile_definitions(omaweb-engine-api PUBLIC
     OMAWEB_EXTENSION_WINDOW_GEOMETRY=$<BOOL:${OMAWEB_EXTENSION_WINDOW_GEOMETRY}>
     OMAWEB_AGENT_NETWORK=$<BOOL:${OMAWEB_AGENT_NETWORK}>)
 omaweb_strict_target(omaweb-engine-api)
+
+# The Ladybird variant is its own build (ADR 0073). Nothing of it is configured
+# unless a preset asks, so a Qt edit never reaches it. It follows the engine API
+# and the Qt packages it builds on.
+if(OMAWEB_BUILD_LADYBIRD)
+    add_subdirectory(src/engine/ladybird)
+endif()
 
 if(OMAWEB_BUILD_BROWSER)
     add_library(omaweb-engine-qt STATIC

@@ -1,0 +1,134 @@
+#include "LadybirdPage.h"
+
+#include <QDebug>
+#include <QQmlEngine>
+
+namespace omaweb {
+
+namespace {
+    PageBackendFactory &factory()
+    {
+        static PageBackendFactory instance;
+        return instance;
+    }
+} // namespace
+
+void setPageBackendFactory(PageBackendFactory value) { factory() = std::move(value); }
+
+PageBackendFactory pageBackendFactory() { return factory(); }
+
+void registerLadybirdTypes()
+{
+    qmlRegisterType<LadybirdPage>("Omaweb.Engine.Ladybird", 1, 0, "LadybirdPage");
+}
+
+LadybirdPage::LadybirdPage(QObject *parent)
+    : QObject(parent)
+{
+}
+
+void LadybirdPage::componentComplete()
+{
+    const auto make = pageBackendFactory();
+    if (!make) {
+        qWarning() << "Ladybird: no page backend is installed";
+        return;
+    }
+    m_backend = make(m_profilePath, this);
+    connect(m_backend, &PageBackend::stateChanged, this, &LadybirdPage::backendStateChanged);
+    connect(m_backend, &PageBackend::crashed, this, [this](const QString &reason) {
+        m_crashed = true;
+        emit crashedChanged();
+        emit renderProcessGone(reason);
+    });
+    if (m_requestedUrl.isValid()) {
+        m_backend->load(m_requestedUrl);
+    }
+}
+
+QUrl LadybirdPage::url() const
+{
+    if (m_backend && m_backend->state().url.isValid()) {
+        return m_backend->state().url;
+    }
+    return m_requestedUrl;
+}
+
+void LadybirdPage::setUrl(const QUrl &url)
+{
+    if (url == m_requestedUrl) {
+        return;
+    }
+    m_requestedUrl = url;
+    emit urlChanged();
+    if (m_backend) {
+        m_backend->load(url);
+    }
+}
+
+void LadybirdPage::goBack()
+{
+    if (m_backend) {
+        m_backend->goBack();
+    }
+}
+
+void LadybirdPage::goForward()
+{
+    if (m_backend) {
+        m_backend->goForward();
+    }
+}
+
+void LadybirdPage::reload()
+{
+    if (!m_backend) {
+        return;
+    }
+    if (m_crashed) {
+        m_crashed = false;
+        emit crashedChanged();
+    }
+    m_backend->reload();
+}
+
+void LadybirdPage::stop()
+{
+    if (m_backend) {
+        m_backend->stop();
+    }
+}
+
+// Tells each property that changed, and only those: a binding on the title
+// does not run again because the page finished loading.
+void LadybirdPage::backendStateChanged()
+{
+    const auto &now = m_backend->state();
+    if (now.url != m_shown.url) {
+        emit urlChanged();
+    }
+    if (now.title != m_shown.title) {
+        emit titleChanged();
+    }
+    if (now.iconUrl != m_shown.iconUrl) {
+        emit iconUrlChanged();
+    }
+    if (now.loading != m_shown.loading) {
+        emit loadingChanged();
+    }
+    if (now.canGoBack != m_shown.canGoBack) {
+        emit canGoBackChanged();
+    }
+    if (now.canGoForward != m_shown.canGoForward) {
+        emit canGoForwardChanged();
+    }
+    if (now.documentPainted != m_shown.documentPainted) {
+        emit documentPaintedChanged();
+    }
+    if (now.renderProcessPid != m_shown.renderProcessPid) {
+        emit renderProcessPidChanged();
+    }
+    m_shown = now;
+}
+
+} // namespace omaweb
