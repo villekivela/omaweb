@@ -26,7 +26,7 @@ url="https://github.com/villekivela/omaweb"
 license=('MPL-2.0')
 makedepends=(
     'cmake' 'ninja' 'clang' 'rust' 'python' 'git' 'nasm' 'autoconf-archive' 'ccache' 'curl'
-    'unzip' 'zip' 'tar' 'pkgconf' 'glslang' 'vulkan-icd-loader' 'libglvnd' 'libpulse'
+    'ffmpeg' 'unzip' 'zip' 'tar' 'pkgconf' 'glslang' 'vulkan-icd-loader' 'libglvnd' 'libpulse'
     'qt6-base' 'qt6-declarative' 'qt6-positioning' 'qt6-tools' 'qt6-shadertools'
     'qt6-wayland' 'wayland' 'xcb-util-wm' 'libsecret' 'libsodium'
 )
@@ -58,9 +58,10 @@ prepare() {
 
 build() {
     cd "$srcdir/ladybird-$_ladybird"
-    # `ladybird` and the bridge only: a bare `build` also builds Ladybird's
-    # tests, which need headers this package does not depend on.
-    BUILD_PRESET=Release ./Meta/ladybird.py build ladybird omaweb_ladybird_bridge
+    # Every target, the bridge among them, because Ladybird's install step
+    # installs every library it defines. Its tests are built with them, and
+    # need `ffmpeg`'s headers.
+    BUILD_PRESET=Release ./Meta/ladybird.py build
 
     cd "$srcdir/$_pkgname"
     scripts/bootstrap_content_blocker.sh

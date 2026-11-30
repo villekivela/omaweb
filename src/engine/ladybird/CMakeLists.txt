@@ -87,7 +87,10 @@ function(omaweb_add_ladybird_browser)
     install(FILES "${CMAKE_SOURCE_DIR}/LICENSE" "${CMAKE_SOURCE_DIR}/THIRD_PARTY_NOTICES.md"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/omaweb-ladybird" COMPONENT ladybird)
     # The command a launcher runs.
-    install(CODE "file(CREATE_LINK \"../lib/omaweb-ladybird/bin/omaweb-ladybird\"
-        \"\$ENV{DESTDIR}${CMAKE_INSTALL_FULL_BINDIR}/omaweb-ladybird\" SYMBOLIC)"
+    install(CODE "
+        set(link_directory \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR}\")
+        file(MAKE_DIRECTORY \"\${link_directory}\")
+        file(CREATE_LINK \"../lib/omaweb-ladybird/bin/omaweb-ladybird\"
+            \"\${link_directory}/omaweb-ladybird\" SYMBOLIC)"
         COMPONENT ladybird)
 endfunction()
