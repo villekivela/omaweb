@@ -33,6 +33,15 @@ Item {
     readonly property int capabilities: page.capabilities
     readonly property bool pageHasFocus: root.activeFocus
 
+    property var permissionController: null
+    property var engineContentBlocker: null
+    property var engineCookiePolicy: null
+    property int pageGeneration: 0
+    property real historySwipeProgress: 0
+    property var previewedHidden: []
+    property color pageBackgroundColor: "#16151d"
+    property string certificateErrorOrigin: ""
+    property bool lastLoadFailed: false
     readonly property var browserProfile: root.sharedProfile ? root.sharedProfile : root
     property bool pageAudible: false
     property var pageMediaSession: ({})
@@ -80,6 +89,9 @@ Item {
     property bool agentOwned: false
     property string agentDownloadDirectory: ""
     property var securityKeyTransports: []
+
+    function respondToPermission(requestId, decision) {
+    }
 
     function goBack() {
         page.goBack();
@@ -206,4 +218,6 @@ Item {
     signal problemEvent(string kind, url address, string detail)
     signal userActivated
     signal pickHidden(string selector)
+    signal sitePermissionRequested(string requestId, string origin, string permission)
+    signal agentVerbAnswered(int requestId, var answer)
 }

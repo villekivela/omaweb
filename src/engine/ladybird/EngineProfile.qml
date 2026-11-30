@@ -19,6 +19,8 @@ QtObject {
     function resetOriginPermissions(origin) {
     }
     signal browsingDataCleared
+    signal extensionsChanged
+    signal notificationPresented(string notificationId, url origin, string title, string message)
     property string downloadDirectory: ""
     property bool acceptDownloads: false
     property var downloads: null
@@ -29,4 +31,11 @@ QtObject {
     property bool downloadObserversConnected: false
     property bool notificationObserversConnected: false
     readonly property var profile: this
+    signal downloadStarted(string runtimeId, url sourceUrl, url pageUrl, string path, string state,
+                           double receivedBytes, double totalBytes)
+    signal downloadUpdated(string runtimeId, string state, double receivedBytes, double totalBytes,
+                           string error)
+    signal downloadHeld(string token, int disposition, string origin, url sourceUrl, string fileName,
+                        string risk)
+    signal downloadRefused(url sourceUrl, string fileName, string origin)
 }

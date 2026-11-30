@@ -3,9 +3,11 @@
 #include "EngineVariant.h"
 #include "LadybirdBridge.h"
 #include "LadybirdPage.h"
+#include "RuntimeSecurity.h"
 #include "Shell.h"
 
 #include <QGuiApplication>
+#include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QUrl>
 
@@ -54,6 +56,16 @@ int main(int argc, char **argv)
         omaweb::bridge::shutdown();
         return exitCode;
     }
+    // What the shell's panels ask of the engine and Ladybird has none of yet.
+    auto *context = shell->qml().rootContext();
+    for (const auto *name : {"engineContentBlocker", "engineCookiePolicy", "engineHeldDownloads",
+             "pageFonts", "engineSecureDns", "engineWebRtcPolicy"}) {
+        context->setContextProperty(
+            QString::fromLatin1(name), QVariant::fromValue<QObject *>(nullptr));
+    }
+    omaweb::RuntimeSecurity runtimeSecurity(omaweb::SandboxHost::fromEnvironment(),
+        {QStringLiteral("Ladybird %1").arg(QStringLiteral(OMAWEB_LADYBIRD_REVISION)), {}, {}});
+    omaweb::registerRuntimeSecurity(&runtimeSecurity);
     shell->load();
     exitCode = shell->exec();
     return exitCode;
