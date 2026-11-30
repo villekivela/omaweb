@@ -269,6 +269,7 @@ private slots:
     void qtFollowsAStyleSheetThatArrivesLate();
     void qtLeavesAThemeOnAWrapperAsWritten();
     void qtStartsEachDocumentDarkenedAfterAPageLeftAlone();
+    void qtKeepsAPagesOwnDarkThemeAfterBackAndForward();
     void qtCoversAPageLeftAsWrittenInItsOwnGround();
     void qtKeepsAWhitePageDarkenedUnderADarkHeaderAndFooter();
     void qtKeepsAWhitePageDarkenedUnderAModalBackdrop();
@@ -4110,6 +4111,92 @@ void QtEngineContractTest::qtStartsEachDocumentDarkenedAfterAPageLeftAlone()
     QVERIFY2(samples > 20, qPrintable(QString::number(samples)));
     QCOMPARE(whites, 0);
     QVERIFY(!shown.adapter->property("pageOwnGroundDark").toBool());
+}
+
+// A page with a dark theme of its own is left as written when Back or Forward
+// returns to it from a darkened page, as a reload leaves it, and the darkened
+// page is darkened again (#985). The pages are on two sites and followed by a
+// click, as a search result is: the engine leaves the view's scripts out of a
+// document reached that way, and out of one Back or Forward returns to across
+// sites, so the page never said whether it was dark. The dark scheme is a dark
+// Browser theme's, whose ground the darkened page lands on.
+void QtEngineContractTest::qtKeepsAPagesOwnDarkThemeAfterBackAndForward()
+{
+    // Each page links to the other site across the window's lower half.
+    const auto linkTo = [](const char *host, const char *path) {
+        return "<a id=go style=\"position:absolute;left:0;top:300px;width:200px;"
+               "height:100px\">elsewhere</a><script>go.href = 'http://"
+            + QByteArray(host) + ":' + location.port + '" + path + "';</script>";
+    };
+    SiteServer server({
+        {"/own",
+            SiteServer::html("<!doctype html><style>body{margin:0;background:#f5f5f5}"
+                             "@media (prefers-color-scheme: dark){body{background:#334455}}"
+                             "</style>"
+                + brightBlock + linkTo("localhost", "/light"))},
+        {"/light",
+            SiteServer::html("<!doctype html><body style=\"margin:0;background:#fff\">"
+                + linkTo("127.0.0.1", "/own"))},
+        {"/route", SiteServer::html("<!doctype html>")},
+    });
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    ViewInWindow shown;
+    QVERIFY(shown.create(server.url("/route")));
+    shown.adapter->setProperty("pagePalette",
+        QVariantMap {{QStringLiteral("bg"), QStringLiteral("#1a1b26")},
+            {QStringLiteral("fg"), QStringLiteral("#c0caf5")}});
+    shown.adapter->setProperty("darkenPage", true);
+    QVERIFY(QTest::qWaitForWindowExposed(&shown.window));
+    // A document made after the change reads the dark scheme.
+    auto *styleHints = QGuiApplication::styleHints();
+    styleHints->setColorScheme(Qt::ColorScheme::Dark);
+    if (styleHints->colorScheme() != Qt::ColorScheme::Dark) {
+        emit styleHints->colorSchemeChanged(Qt::ColorScheme::Dark);
+    }
+    const auto restoreScheme = qScopeGuard([styleHints] {
+        styleHints->unsetColorScheme();
+        emit styleHints->colorSchemeChanged(styleHints->colorScheme());
+    });
+    QTest::qWait(300);
+    shown.adapter->setProperty("currentUrl", server.url("/own"));
+
+    const QColor own(0x33, 0x44, 0x55);
+    const auto ground = [&shown] { return pageAreaColour(shown.window); };
+    // Shown once the step has landed, and still so a while after.
+    const auto settlesOn = [&shown](const char *path, const std::function<bool()> &shows) {
+        return QTest::qWaitFor(
+                   [&] {
+                       return shown.adapter->property("currentUrl").toUrl().path()
+                           == QString::fromLatin1(path)
+                           && !shown.adapter->property("loading").toBool() && shows();
+                   },
+                   10000)
+            && !QTest::qWaitFor([&] { return !shows(); }, 700);
+    };
+    const auto leftAsWritten
+        = [&] { return ground() == own && blockColour(shown.window) == zinc300; };
+    const auto darkened = [&] {
+        return isDark(ground()) && !shown.adapter->property("pageOwnGroundDark").toBool();
+    };
+    const auto follow
+        = [&shown] { QTest::mouseClick(&shown.window, Qt::LeftButton, {}, QPoint(100, 350)); };
+    const auto step = [&shown](const char *method) {
+        return QMetaObject::invokeMethod(shown.adapter.get(), method);
+    };
+    QVERIFY2(settlesOn("/own", leftAsWritten), qPrintable(ground().name()));
+    follow();
+    QVERIFY2(settlesOn("/light", darkened), qPrintable(ground().name()));
+    QVERIFY(step("goBack"));
+    QVERIFY2(settlesOn("/own", leftAsWritten), qPrintable(ground().name()));
+    QVERIFY(step("goForward"));
+    QVERIFY2(settlesOn("/light", darkened), qPrintable(ground().name()));
+    // Followed to by a click from the darkened page, then Back and Forward.
+    follow();
+    QVERIFY2(settlesOn("/own", leftAsWritten), qPrintable(ground().name()));
+    QVERIFY(step("goBack"));
+    QVERIFY2(settlesOn("/light", darkened), qPrintable(ground().name()));
+    QVERIFY(step("goForward"));
+    QVERIFY2(settlesOn("/own", leftAsWritten), qPrintable(ground().name()));
 }
 
 // The setting reaches the page already open: no navigation is made for it, so
