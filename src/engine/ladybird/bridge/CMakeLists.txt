@@ -24,7 +24,9 @@ set_target_properties(omaweb_ladybird_bridge PROPERTIES
     AUTOMOC ON
     CXX_VISIBILITY_PRESET hidden
     VISIBILITY_INLINES_HIDDEN ON
+    INSTALL_RPATH "$ORIGIN"
 )
+install(TARGETS omaweb_ladybird_bridge LIBRARY DESTINATION lib)
 
 find_package(Qt6 REQUIRED COMPONENTS Test)
 

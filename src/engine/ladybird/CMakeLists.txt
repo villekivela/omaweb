@@ -68,4 +68,26 @@ function(omaweb_add_ladybird_browser)
     target_compile_definitions(omaweb-ladybird PRIVATE
         OMAWEB_LADYBIRD_REVISION="${omaweb_ladybird_revision}")
     omaweb_strict_target(omaweb-ladybird)
+
+    # Into the engine's own tree, beside the Hub and WebContent it starts from
+    # the executable's directory, and under a name no Qt package owns.
+    set_target_properties(omaweb-ladybird PROPERTIES INSTALL_RPATH "$ORIGIN/../lib")
+    set(omaweb_ladybird_root "${CMAKE_INSTALL_LIBDIR}/omaweb-ladybird")
+    install(TARGETS omaweb-ladybird RUNTIME DESTINATION "${omaweb_ladybird_root}/bin"
+        COMPONENT ladybird)
+    install(FILES "${omaweb_content_blocker_library}" DESTINATION "${omaweb_ladybird_root}/lib"
+        COMPONENT ladybird)
+    install(FILES ${omaweb_qm_files}
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/omaweb-ladybird/translations" COMPONENT ladybird)
+    install(FILES "${CMAKE_SOURCE_DIR}/packaging/ladybird/omaweb-ladybird.desktop"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/applications" COMPONENT ladybird)
+    install(FILES "${CMAKE_SOURCE_DIR}/assets/icons/omaweb-mono-rounded.svg"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps"
+        RENAME omaweb-ladybird.svg COMPONENT ladybird)
+    install(FILES "${CMAKE_SOURCE_DIR}/LICENSE" "${CMAKE_SOURCE_DIR}/THIRD_PARTY_NOTICES.md"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/omaweb-ladybird" COMPONENT ladybird)
+    # The command a launcher runs.
+    install(CODE "file(CREATE_LINK \"../lib/omaweb-ladybird/bin/omaweb-ladybird\"
+        \"\$ENV{DESTDIR}${CMAKE_INSTALL_FULL_BINDIR}/omaweb-ladybird\" SYMBOLIC)"
+        COMPONENT ladybird)
 endfunction()

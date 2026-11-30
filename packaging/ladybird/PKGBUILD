@@ -1,0 +1,97 @@
+# Maintainer: Ville Kivelä <5814559+villekivela@users.noreply.github.com>
+#
+# The experimental Ladybird variant (ADR 0073). One build makes two packages:
+#
+#   `omaweb-ladybird-engine` is Ladybird, pinned at one release and built from
+#   its own tarball, with the bridge library of src/engine/ladybird/bridge added
+#   to its tree. It installs under /usr/lib/omaweb-ladybird, the way the Qt
+#   engine installs under /usr/lib/omaweb, so it is no other package's files.
+#   `omaweb-ladybird` is the browser built on it. It shares no path, name or
+#   package relation with `omaweb`, so both are installed and both run at once.
+#
+# Ladybird's build fetches and builds its own dependencies through vcpkg, so
+# unlike the browser's it needs the network and cannot run in a clean chroot.
+# Its Rust components need the compiler the pinned release asks for, which is
+# `rust` of at least 1.98.
+
+pkgbase=omaweb-ladybird
+pkgname=('omaweb-ladybird-engine' 'omaweb-ladybird')
+_pkgname=omaweb
+_ladybird=2026.47.7
+pkgver=0.2.1.r1.g77f0e26
+pkgrel=1
+pkgdesc="Omaweb on the Ladybird engine (experimental)"
+arch=('x86_64')
+url="https://github.com/villekivela/omaweb"
+license=('MPL-2.0')
+makedepends=(
+    'cmake' 'ninja' 'clang' 'rust' 'python' 'git' 'nasm' 'autoconf-archive' 'ccache' 'curl'
+    'unzip' 'zip' 'tar' 'pkgconf' 'glslang' 'vulkan-icd-loader' 'libglvnd' 'libpulse'
+    'qt6-base' 'qt6-declarative' 'qt6-positioning' 'qt6-tools' 'qt6-shadertools'
+    'qt6-wayland' 'wayland' 'xcb-util-wm' 'libsecret' 'libsodium'
+)
+# The repository this file sits in, as packaging/PKGBUILD does, and Ladybird's
+# own tag. The checksum is the tarball GitHub serves for it.
+source=("$_pkgname::git+file://${startdir%/*/*}"
+    "ladybird-$_ladybird.tar.gz::https://github.com/LadybirdBrowser/ladybird/archive/refs/tags/$_ladybird.tar.gz")
+sha256sums=('SKIP'
+    'e53f5b72f0bfbf0ca1fac674848bacb296d8c2b48f4fdb484cb357bd2b63fd5b')
+
+pkgver() {
+    cd "$_pkgname"
+    git describe --long --tags --match 'v[0-9]*' | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+prepare() {
+    cd "$_pkgname"
+    cargo fetch --locked --manifest-path third_party/content-blocker/Cargo.toml
+
+    cd "$srcdir/ladybird-$_ladybird"
+    # Ladybird's build script reads the repository's log, and a tag's tarball
+    # has none.
+    git init -q
+    git -c user.name=makepkg -c user.email=makepkg@localhost commit -q --allow-empty -m "ladybird $_ladybird"
+    # The bridge is built inside this tree, after the targets it links exist.
+    echo "add_subdirectory(\"$srcdir/$_pkgname/src/engine/ladybird/bridge\" omaweb_bridge)" \
+        >> UI/Qt/CMakeLists.txt
+}
+
+build() {
+    cd "$srcdir/ladybird-$_ladybird"
+    # `ladybird` and the bridge only: a bare `build` also builds Ladybird's
+    # tests, which need headers this package does not depend on.
+    BUILD_PRESET=Release ./Meta/ladybird.py build ladybird omaweb_ladybird_bridge
+
+    cd "$srcdir/$_pkgname"
+    scripts/bootstrap_content_blocker.sh
+    # The `ladybird` preset is the only one that turns the variant on, so it is
+    # the one built, as a release: compiled QML in place of the source tree's.
+    cmake --preset ladybird \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DOMAWEB_SOURCE_QML=OFF \
+        -DOMAWEB_VERSION_OVERRIDE="$pkgver" \
+        -DBUILD_TESTING=OFF \
+        -DOMAWEB_BUILD_UI_LAB=OFF \
+        -DCMAKE_CXX_COMPILER_LAUNCHER= \
+        -DOMAWEB_LADYBIRD_BRIDGE_LIBRARY="$srcdir/ladybird-$_ladybird/Build/release/lib/libomaweb_ladybird_bridge.so"
+    cmake --build --preset ladybird --target omaweb-ladybird
+}
+
+package_omaweb-ladybird-engine() {
+    pkgdesc="Ladybird $_ladybird and the bridge Omaweb drives it through (experimental)"
+    depends=('qt6-base' 'qt6-wayland' 'libsecret' 'vulkan-icd-loader' 'libpulse' 'libglvnd')
+    optdepends=('vulkan-driver: GPU painting; without one Ladybird paints on the CPU')
+
+    cd "$srcdir/ladybird-$_ladybird"
+    DESTDIR="$pkgdir" cmake --install Build/release --prefix /usr/lib/omaweb-ladybird
+}
+
+package_omaweb-ladybird() {
+    pkgdesc="Omaweb on the Ladybird engine (experimental), beside Omaweb"
+    depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'hicolor-icon-theme' 'libsecret'
+        'libsodium' "omaweb-ladybird-engine=$pkgver")
+
+    cd "$srcdir/$_pkgname"
+    DESTDIR="$pkgdir" cmake --install build/ladybird --component ladybird
+}
