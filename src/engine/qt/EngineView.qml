@@ -3105,8 +3105,14 @@ Item {
         script.injectionPoint = WebEngineScript.DocumentCreation;
         script.worldId = WebEngineScript.ApplicationWorld;
         script.runsOnSubFrames = false;
-        script.sourceCode = root.reporting(`
-            report('document_created');
+        script.sourceCode = root.documentSource("report('document_created');");
+        return script;
+    }
+    // The script above, after its first line. A document the engine left it
+    // out of is given it once its load is over (`scriptDocumentLate`).
+    function documentSource(opening) {
+        return root.reporting(`
+            ${opening}
             // The white a page without a ground is written against. A page
             // that set none, html and body both transparent and no canvas of
             // its own choosing, gets it as a rule no page rule can lose to, so
@@ -3334,8 +3340,19 @@ Item {
             } catch (error) {
                 paint();
             }`);
-
-        return script;
+    }
+    // The engine leaves the view's scripts out of a document a link opens on
+    // another site, and out of one Back or Forward returns to across sites, as
+    // Qt 6.11 did too (#985). Such a document never says it exists, so a page
+    // with a dark theme of its own stayed darkened and its ground went
+    // unreported. Once its load is over it is given the script above in the
+    // same world, and says so on a channel of its own: what the load reported
+    // from its frames is kept. A document that has the script already, as one
+    // the back/forward cache restores, is left alone.
+    function scriptDocumentLate() {
+        webView.runJavaScript(root.documentSource("if (globalThis.__omawebWatchGround) return;"
+                                                  + "report('document_scripted');"),
+                              WebEngineScript.ApplicationWorld);
     }
 
     // A first-hand gesture on the page, reported once per document. Chromium
@@ -5386,6 +5403,9 @@ Item {
                 else
                     root.documentPainted = true;
             }
+            if (loadRequest.status === WebEngineView.LoadSucceededStatus && !root.documentReported
+                    && /^(https?|file):/i.test(String(loadRequest.url)))
+                root.scriptDocumentLate();
             // A load that arrived without a certificate failure clears the
             // report. The certificate that failed may since have been fixed,
             // and the adapter must not keep saying otherwise — the engine's
@@ -5624,6 +5644,10 @@ Item {
                 lateCanvas.stop();
                 root.documentPainted = false;
                 pageAsLeft.release();
+            } else if (report.channel === "document_scripted") {
+                root.documentReported = true;
+                root.groundWatched = false;
+                root.followGroundWatch();
             } else if (report.channel === "document_painted") {
                 root.documentPainted = true;
             } else if (report.channel === "frame_after_return") {
