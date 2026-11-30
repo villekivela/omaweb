@@ -21,6 +21,7 @@ private slots:
     void theViewKeepsTheSharedContractAndReportsLadybirdsCapabilities();
     void writingTheAddressLoadsItAndThePagesStateReachesTheView();
     void aPageWhoseProcessDiesSaysSoAndReloadsWhenAsked();
+    void theBlankPageAViewStartsOnDoesNotReplaceTheAddressAskedFor();
     void whatLadybirdCannotDoYetIsReportedOffAndLeftInert();
 
 private:
@@ -132,6 +133,27 @@ void LadybirdEngineViewTest::whatLadybirdCannotDoYetIsReportedOffAndLeftInert()
         view.get(), "findText", Q_ARG(QVariant, QStringLiteral("a")), Q_ARG(QVariant, false)));
     QCOMPARE(view->property("findMatchCount").toInt(), 0);
     QVERIFY(m_page->commands.isEmpty());
+}
+
+void LadybirdEngineViewTest::theBlankPageAViewStartsOnDoesNotReplaceTheAddressAskedFor()
+{
+    QQmlEngine engine;
+    const auto view = createView(engine);
+    QVERIFY(view);
+    const QUrl asked(QStringLiteral("https://example.org/"));
+    QVERIFY(view->setProperty("currentUrl", asked));
+
+    // A new Hub view says it is on about:blank before it has been told
+    // anything: that is not the page that was asked for, and the shell would
+    // read it as the tab having lost its address.
+    omaweb::PageState state;
+    state.url = QUrl(QStringLiteral("about:blank"));
+    m_page->report(state);
+    QCOMPARE(view->property("currentUrl").toUrl(), asked);
+
+    state.url = QUrl(QStringLiteral("https://example.org/landed"));
+    m_page->report(state);
+    QCOMPARE(view->property("currentUrl").toUrl(), state.url);
 }
 
 QTEST_MAIN(LadybirdEngineViewTest)

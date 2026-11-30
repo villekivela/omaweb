@@ -8,6 +8,11 @@
 namespace omaweb {
 
 namespace {
+    bool isBlank(const QUrl &url)
+    {
+        return url.isEmpty() || url == QUrl(QStringLiteral("about:blank"));
+    }
+
     PageBackendFactory &factory()
     {
         static PageBackendFactory instance;
@@ -52,10 +57,16 @@ void LadybirdPage::componentComplete()
 
 QUrl LadybirdPage::url() const
 {
-    if (m_backend && m_backend->state().url.isValid()) {
-        return m_backend->state().url;
+    if (!m_backend || !m_backend->state().url.isValid()) {
+        return m_requestedUrl;
     }
-    return m_requestedUrl;
+    const auto &reported = m_backend->state().url;
+    // A new view is on about:blank until its first navigation, which is not
+    // the page that was asked for.
+    if (isBlank(reported) && m_requestedUrl.isValid() && !isBlank(m_requestedUrl)) {
+        return m_requestedUrl;
+    }
+    return reported;
 }
 
 void LadybirdPage::setUrl(const QUrl &url)
@@ -125,8 +136,13 @@ void LadybirdPage::stop()
 void LadybirdPage::backendStateChanged()
 {
     const auto &now = m_backend->state();
-    if (now.url != m_shown.url) {
+    // Whether what the view reports as its address changed, which a blank
+    // page under an address asked for does not.
+    if (now.url != m_shown.url && !(isBlank(now.url) && !isBlank(m_requestedUrl))) {
         emit urlChanged();
+    }
+    if (!isBlank(now.url)) {
+        m_requestedUrl = QUrl();
     }
     if (now.title != m_shown.title) {
         emit titleChanged();
