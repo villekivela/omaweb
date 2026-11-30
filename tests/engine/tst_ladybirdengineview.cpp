@@ -21,6 +21,7 @@ private slots:
     void theViewKeepsTheSharedContractAndReportsLadybirdsCapabilities();
     void writingTheAddressLoadsItAndThePagesStateReachesTheView();
     void aPageWhoseProcessDiesSaysSoAndReloadsWhenAsked();
+    void whatLadybirdCannotDoYetIsReportedOffAndLeftInert();
 
 private:
     std::unique_ptr<QObject> createView(QQmlEngine &engine);
@@ -104,6 +105,33 @@ void LadybirdEngineViewTest::aPageWhoseProcessDiesSaysSoAndReloadsWhenAsked()
 
     QVERIFY(QMetaObject::invokeMethod(view.get(), "reloadPage"));
     QCOMPARE(m_page->commands, QStringList {QStringLiteral("reload")});
+}
+
+void LadybirdEngineViewTest::whatLadybirdCannotDoYetIsReportedOffAndLeftInert()
+{
+    QQmlEngine engine;
+    const auto view = createView(engine);
+    QVERIFY(view);
+
+    const auto capabilities = view->property("capabilities").toInt();
+    for (const auto gap : {omaweb::EngineCapabilities::ContentBlocking,
+             omaweb::EngineCapabilities::PageFind, omaweb::EngineCapabilities::PageZoom,
+             omaweb::EngineCapabilities::Printing, omaweb::EngineCapabilities::SiteFullscreen,
+             omaweb::EngineCapabilities::CertificateDecisions,
+             omaweb::EngineCapabilities::ThirdPartyCookieControl,
+             omaweb::EngineCapabilities::KeyboardPageCommands,
+             omaweb::EngineCapabilities::PrivateProfiles}) {
+        QVERIFY2(!(capabilities & gap), qPrintable(QString::number(gap)));
+    }
+
+    // A blocker the shell hands it is accepted and never consulted, and a
+    // search for text finds nothing rather than pretending to.
+    QObject blocker;
+    QVERIFY(view->setProperty("contentBlocker", QVariant::fromValue(&blocker)));
+    QVERIFY(QMetaObject::invokeMethod(
+        view.get(), "findText", Q_ARG(QVariant, QStringLiteral("a")), Q_ARG(QVariant, false)));
+    QCOMPARE(view->property("findMatchCount").toInt(), 0);
+    QVERIFY(m_page->commands.isEmpty());
 }
 
 QTEST_MAIN(LadybirdEngineViewTest)

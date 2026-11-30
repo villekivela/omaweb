@@ -125,7 +125,8 @@ void EngineContractTest::ladybirdReportsEachGapAsOff()
 void EngineContractTest::ladybirdReportsOnlyWhatItBrowsesWith()
 {
     QCOMPARE(int(omaweb::ladybirdCapabilities()),
-        int(EngineCapabilities::Navigation | EngineCapabilities::PersistentProfiles));
+        int(EngineCapabilities::Navigation | EngineCapabilities::PersistentProfiles
+            | EngineCapabilities::RendererRecovery));
 }
 
 QTEST_MAIN(EngineContractTest)
