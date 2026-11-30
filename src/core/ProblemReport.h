@@ -2,6 +2,8 @@
 
 #include <QJsonValue>
 #include <QList>
+#include "EngineVariant.h"
+
 #include <QString>
 #include <QStringList>
 #include <QUrl>
@@ -62,7 +64,7 @@ QStringList lastCrashLines(const ProblemReportRun &run);
 
 // The directory the reader's settings are in: `OMAWEB_CONFIG_ROOT`, or
 // `omaweb` in the XDG configuration directory.
-QString configRootFromEnvironment();
+QString configRootFromEnvironment(EngineVariant::Kind variant = EngineVariant::Qt);
 
 // The report `omaweb report` prints with no browser running: what can be read
 // from disk, and a line saying what only a running browser knows.

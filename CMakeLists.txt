@@ -1255,11 +1255,30 @@ function(omaweb_configure_qml target engine_view engine_profile engine_module)
     endif()
 endfunction()
 
+# What a browser needs whatever engine draws its pages: Spaces, settings, theme,
+# windows and the one running instance. An engine's own main builds around it.
+if(OMAWEB_BUILD_BROWSER OR OMAWEB_BUILD_LADYBIRD)
+    add_library(omaweb-shell STATIC src/shell/Shell.cpp src/shell/Shell.h)
+    target_include_directories(omaweb-shell PUBLIC src/shell)
+    target_link_libraries(omaweb-shell PUBLIC
+        omaweb-core
+        omaweb-ui
+        omaweb-quickshell-shim
+        omaweb-engine-api
+        omaweb-platform
+        Qt6::Gui
+        Qt6::Qml
+        Qt6::Quick
+    )
+    omaweb_strict_target(omaweb-shell)
+endif()
+
 if(OMAWEB_BUILD_BROWSER)
     qt_add_executable(omaweb-browser MACOSX_BUNDLE src/main.cpp)
     target_link_libraries(omaweb-browser PRIVATE
         omaweb-core
         omaweb-ui
+        omaweb-shell
         omaweb-quickshell-shim
         omaweb-engine-qt
         omaweb-platform
