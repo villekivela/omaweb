@@ -758,6 +758,8 @@ add_library(omaweb-engine-api STATIC
     src/engine/api/ContentBlockerContract.cpp
     src/engine/api/ContentBlockerContract.h
     src/engine/api/EngineCapabilities.h
+    src/engine/api/DmaBufTexturePool.cpp
+    src/engine/api/DmaBufTexturePool.h
     src/engine/api/EngineViewContract.cpp
     src/engine/api/EngineViewContract.h
     src/engine/api/CertificateChain.cpp
@@ -770,7 +772,10 @@ add_library(omaweb-engine-api STATIC
     src/engine/api/QmlContract.h
 )
 target_include_directories(omaweb-engine-api PUBLIC src/engine/api)
-target_link_libraries(omaweb-engine-api PUBLIC Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml)
+# The dma-buf texture pool imports an engine's GPU frames through EGL.
+pkg_check_modules(OMAWEB_EGL REQUIRED IMPORTED_TARGET egl glesv2)
+target_link_libraries(omaweb-engine-api PUBLIC Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml
+    PkgConfig::OMAWEB_EGL)
 target_compile_definitions(omaweb-engine-api PUBLIC
     OMAWEB_KNOWN_EXTENSIONS=$<BOOL:${OMAWEB_KNOWN_EXTENSIONS}>
     OMAWEB_CNAME_UNCLOAKING=$<BOOL:${OMAWEB_CNAME_UNCLOAKING}>
@@ -2100,6 +2105,15 @@ if(BUILD_TESTING)
     )
     omaweb_strict_target(omaweb-certificate-chain-tests)
     add_test(NAME omaweb-certificate-chain COMMAND omaweb-certificate-chain-tests)
+
+    pkg_check_modules(GBM QUIET IMPORTED_TARGET gbm)
+    if(TARGET PkgConfig::GBM)
+        qt_add_executable(omaweb-dmabuf-texture-pool-tests tests/engine/tst_dmabuftexturepool.cpp)
+        target_link_libraries(omaweb-dmabuf-texture-pool-tests PRIVATE
+            omaweb-engine-api PkgConfig::GBM Qt6::Test)
+        omaweb_strict_target(omaweb-dmabuf-texture-pool-tests)
+        add_test(NAME omaweb-dmabuf-texture-pool COMMAND omaweb-dmabuf-texture-pool-tests)
+    endif()
 
     qt_add_executable(omaweb-page-images-tests tests/engine/tst_pageimages.cpp)
     target_link_libraries(omaweb-page-images-tests PRIVATE omaweb-engine-api Qt6::Gui Qt6::Test)
