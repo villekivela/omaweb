@@ -773,6 +773,28 @@ target_compile_definitions(omaweb-engine-api PUBLIC
     OMAWEB_AGENT_NETWORK=$<BOOL:${OMAWEB_AGENT_NETWORK}>)
 omaweb_strict_target(omaweb-engine-api)
 
+# The pool belongs to engines that paint on the GPU, so the Qt browser does
+# not link it: only this test, and the Ladybird variant, do.
+pkg_check_modules(OMAWEB_EGL QUIET IMPORTED_TARGET egl glesv2)
+pkg_check_modules(GBM QUIET IMPORTED_TARGET gbm)
+if(TARGET PkgConfig::OMAWEB_EGL AND TARGET PkgConfig::GBM)
+    add_library(omaweb-dmabuf-frames STATIC
+        src/engine/dmabuf/DmaBufFrame.h
+        src/engine/dmabuf/DmaBufTexturePool.cpp
+        src/engine/dmabuf/DmaBufTexturePool.h
+    )
+    target_include_directories(omaweb-dmabuf-frames PUBLIC src/engine/dmabuf)
+    target_link_libraries(omaweb-dmabuf-frames PUBLIC Qt6::Core PkgConfig::OMAWEB_EGL)
+    omaweb_strict_target(omaweb-dmabuf-frames)
+    if(BUILD_TESTING)
+        qt_add_executable(omaweb-dmabuf-texture-pool-tests tests/engine/tst_dmabuftexturepool.cpp)
+        target_link_libraries(omaweb-dmabuf-texture-pool-tests PRIVATE
+            omaweb-dmabuf-frames PkgConfig::GBM Qt6::Test)
+        omaweb_strict_target(omaweb-dmabuf-texture-pool-tests)
+        add_test(NAME omaweb-dmabuf-texture-pool COMMAND omaweb-dmabuf-texture-pool-tests)
+    endif()
+endif()
+
 # The Ladybird variant is its own build (ADR 0073). Nothing of it is configured
 # unless a preset asks, so a Qt edit never reaches it. It follows the engine API
 # and the Qt packages it builds on.
@@ -1272,6 +1294,10 @@ if(OMAWEB_BUILD_BROWSER OR OMAWEB_BUILD_LADYBIRD)
         Qt6::Quick
     )
     omaweb_strict_target(omaweb-shell)
+endif()
+
+if(OMAWEB_BUILD_LADYBIRD AND COMMAND omaweb_add_ladybird_browser)
+    omaweb_add_ladybird_browser()
 endif()
 
 if(OMAWEB_BUILD_BROWSER)
@@ -2120,25 +2146,6 @@ if(BUILD_TESTING)
     )
     omaweb_strict_target(omaweb-certificate-chain-tests)
     add_test(NAME omaweb-certificate-chain COMMAND omaweb-certificate-chain-tests)
-
-    # The pool belongs to engines that paint on the GPU, so the Qt browser does
-    # not link it: only this test, and the Ladybird variant, do.
-    pkg_check_modules(OMAWEB_EGL QUIET IMPORTED_TARGET egl glesv2)
-    pkg_check_modules(GBM QUIET IMPORTED_TARGET gbm)
-    if(TARGET PkgConfig::OMAWEB_EGL AND TARGET PkgConfig::GBM)
-        add_library(omaweb-dmabuf-frames STATIC
-            src/engine/dmabuf/DmaBufTexturePool.cpp
-            src/engine/dmabuf/DmaBufTexturePool.h
-        )
-        target_include_directories(omaweb-dmabuf-frames PUBLIC src/engine/dmabuf)
-        target_link_libraries(omaweb-dmabuf-frames PUBLIC Qt6::Core PkgConfig::OMAWEB_EGL)
-        omaweb_strict_target(omaweb-dmabuf-frames)
-        qt_add_executable(omaweb-dmabuf-texture-pool-tests tests/engine/tst_dmabuftexturepool.cpp)
-        target_link_libraries(omaweb-dmabuf-texture-pool-tests PRIVATE
-            omaweb-dmabuf-frames PkgConfig::GBM Qt6::Test)
-        omaweb_strict_target(omaweb-dmabuf-texture-pool-tests)
-        add_test(NAME omaweb-dmabuf-texture-pool COMMAND omaweb-dmabuf-texture-pool-tests)
-    endif()
 
     qt_add_executable(omaweb-page-images-tests tests/engine/tst_pageimages.cpp)
     target_link_libraries(omaweb-page-images-tests PRIVATE omaweb-engine-api Qt6::Gui Qt6::Test)

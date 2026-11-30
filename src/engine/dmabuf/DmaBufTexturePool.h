@@ -1,25 +1,12 @@
 #pragma once
 
-#include <EGL/egl.h>
+#include "DmaBufFrame.h"
 
-#include <QSize>
-#include <QtGlobal>
+#include <EGL/egl.h>
 
 #include <deque>
 
 namespace omaweb {
-
-// One single-plane frame in a dma-buf, as an engine that paints on the GPU
-// hands it over. The pool borrows the file descriptor for the call and never
-// closes it.
-struct DmaBufFrame {
-    QSize size;
-    quint32 drmFormat = 0;
-    quint64 modifier = 0;
-    int fd = -1;
-    quint32 offset = 0;
-    quint32 pitch = 0;
-};
 
 // Turns the dma-buf frames of an engine into GL textures for the scene graph
 // without a copy through the CPU, and owns every texture it makes: a page
