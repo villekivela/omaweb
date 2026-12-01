@@ -587,6 +587,7 @@ std::unique_ptr<Shell> Shell::start(
     omaweb::quickshell::installShim(engine);
     omaweb::installStoredFavicons(engine);
     auto *context = engine.rootContext();
+    context->setContextProperty(QStringLiteral("buildStage"), config.buildStage);
     context->setContextProperty(QStringLiteral("browser"), &browser);
     context->setContextProperty(QStringLiteral("agentControl"), &agentControl);
     context->setContextProperty(QStringLiteral("agentActivity"), s.agentActivity.get());

@@ -2373,6 +2373,7 @@ ApplicationWindow {
     }
 
     // settings.json, where this window has one: the lab runs without it.
+    readonly property string readerBuildStage: typeof buildStage === "string" ? buildStage : ""
     readonly property var readerSettings: typeof settingsFile !== "undefined" ? settingsFile : null
     // The browser theme, where this window has one: the tests run without it.
     readonly property var readerBrowserTheme: typeof browserTheme !== "undefined" ? browserTheme :
@@ -5564,6 +5565,7 @@ ApplicationWindow {
                                 restoreMode: Binding.RestoreNone
                             }
                             releaseWatch: window.releases
+                            buildStage: window.readerBuildStage
                             globalPrivacyControl: window.privacyControl
                             httpsOnly: window.httpsOnlyPolicy
                             pageDarkening: window.pageDarkeningSetting

@@ -60,6 +60,9 @@ struct ShellConfiguration {
     // Whether the engine can read an Agent tab's network.
     bool networkInspection = false;
     bool privateWindowsAvailable = true;
+    // What About says in place of the Alpha caption, for a build whose engine
+    // lacks things the reader would expect. Empty keeps the caption.
+    QString buildStage;
     DiagnosticOverrides diagnosticOverrides;
     QStringList arguments;
     // What runs the event loop, where the engine owns it. Empty runs the

@@ -17382,6 +17382,26 @@ TestCase {
         findChild(window.contentItem, "closeSettingsButton").clicked();
     }
 
+    // The Ladybird build says it is experimental where a reader asks what they
+    // are running, in place of the Alpha caption, and names what it lacks.
+    function test_settingsAboutStatesTheBuildStage() {
+        window.requestSettings();
+        const surface = findChild(window.contentItem, "settingsSurface");
+        railSection("about").Accessible.pressAction();
+        const stage = findChild(window.contentItem, "aboutStage");
+        verify(stage !== null);
+        verify(stage.text.indexOf("Alpha.") === 0);
+
+        surface.buildStage
+                = "Experimental. This build runs pages on Ladybird, which is still in development. Content blocking, find in page, zoom, printing and Private windows are not available yet, and all Spaces share one profile.";
+        compare(stage.text, surface.buildStage);
+
+        surface.buildStage = "";
+        verify(stage.text.indexOf("Alpha.") === 0);
+        findChild(window.contentItem, "settingsSection0").Accessible.pressAction();
+        findChild(window.contentItem, "closeSettingsButton").clicked();
+    }
+
     function test_settingsReceivesSyncLauncher() {
         const settings = findChild(window.contentItem, "settingsSurface");
         verify(settings !== null);

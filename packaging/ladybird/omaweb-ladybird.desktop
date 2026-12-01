@@ -2,7 +2,7 @@
 Type=Application
 Name=Omaweb (Ladybird, experimental)
 GenericName=Web Browser
-Comment=Omaweb on the Ladybird engine
+Comment=Experimental Omaweb on the Ladybird engine
 Exec=omaweb-ladybird %u
 Icon=omaweb-ladybird
 Terminal=false

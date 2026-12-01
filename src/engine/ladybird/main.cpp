@@ -47,6 +47,10 @@ int main(int argc, char **argv)
     };
     // Ladybird's Hub owns one profile, so a Private window has none to use yet.
     configuration.privateWindowsAvailable = false;
+    configuration.buildStage = QStringLiteral(
+        "Experimental. This build runs pages on Ladybird, which is still in development. "
+        "Content blocking, find in page, zoom, printing and Private windows are not available "
+        "yet, and all Spaces share one profile.");
     configuration.execute = [] { return omaweb::bridge::run(); };
     for (int i = 0; i < argc; ++i) {
         configuration.arguments << QString::fromLocal8Bit(argv[i]);

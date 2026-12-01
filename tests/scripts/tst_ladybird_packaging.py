@@ -61,6 +61,7 @@ class LadybirdPackaging(unittest.TestCase):
 
     def test_the_launcher_entry_is_its_own_and_says_experimental(self):
         self.assertEqual(entry(DESKTOP, "Name"), "Omaweb (Ladybird, experimental)")
+        self.assertEqual(entry(DESKTOP, "Comment"), "Experimental Omaweb on the Ladybird engine")
         self.assertEqual(entry(DESKTOP, "Exec"), "omaweb-ladybird %u")
         self.assertEqual(entry(DESKTOP, "StartupWMClass"), "omaweb-ladybird")
         self.assertNotEqual(entry(DESKTOP, "Icon"), entry(QT_DESKTOP, "Icon"))

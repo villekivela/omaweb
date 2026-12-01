@@ -125,6 +125,9 @@ Rectangle {
     // What Omaweb knows about its own age, so About can say whether this build
     // is current and offer the reader the switch that stops it asking.
     property var releaseWatch: null
+    // What About says of this build in place of the Alpha caption, when its
+    // engine lacks things the reader would expect.
+    property string buildStage: ""
     property var globalPrivacyControl: null
     // HTTPS-only mode's switch, browser-wide like the one above.
     property var httpsOnly: null
@@ -4645,9 +4648,10 @@ Rectangle {
                     // section's to state, row by row, rather than a caption's
                     // to summarise into advice about what to browse.
                     Text {
+                        objectName: "aboutStage"
                         width: pane.width
-                        text: qsTr(
-                                  "Alpha. Expect bugs. The Security section states what this build verifies and what it leaves to you.")
+                        text: root.buildStage.length > 0 ? root.buildStage : qsTr(
+                                                               "Alpha. Expect bugs. The Security section states what this build verifies and what it leaves to you.")
                         color: root.colors.mutedText
                         wrapMode: Text.WordWrap
                         font.family: Style.font.family
