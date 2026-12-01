@@ -270,6 +270,7 @@ private slots:
     void qtLeavesAThemeOnAWrapperAsWritten();
     void qtStartsEachDocumentDarkenedAfterAPageLeftAlone();
     void qtKeepsAPagesOwnDarkThemeAfterBackAndForward();
+    void qtRunsTheViewsScriptsAfterACrossSiteNavigation();
     void qtCoversAPageLeftAsWrittenInItsOwnGround();
     void qtKeepsAWhitePageDarkenedUnderADarkHeaderAndFooter();
     void qtKeepsAWhitePageDarkenedUnderAModalBackdrop();
@@ -4113,30 +4114,53 @@ void QtEngineContractTest::qtStartsEachDocumentDarkenedAfterAPageLeftAlone()
     QVERIFY(!shown.adapter->property("pageOwnGroundDark").toBool());
 }
 
+#if OMAWEB_KNOWN_EXTENSIONS
+namespace {
+
+// A link to a page on another site across the window's lower half, where
+// followTheLink clicks.
+QByteArray linkAcrossTheWindowTo(const char *host, const char *path)
+{
+    return "<a id=go style=\"position:absolute;left:0;top:300px;width:200px;"
+           "height:100px\">elsewhere</a><script>go.href = 'http://"
+        + QByteArray(host) + ":' + location.port + '" + path + "';</script>";
+}
+
+// A click, as a reader follows a search result: a navigation without one
+// leaves an entry Back skips.
+void followTheLink(QQuickWindow &window)
+{
+    QTest::mouseClick(&window, Qt::LeftButton, {}, QPoint(100, 350));
+}
+
+bool stepThroughHistory(QObject *adapter, const char *method)
+{
+    return QMetaObject::invokeMethod(adapter, method);
+}
+
+} // namespace
+#endif
+
 // A page with a dark theme of its own is left as written when Back or Forward
 // returns to it from a darkened page, as a reload leaves it, and the darkened
 // page is darkened again (#985). The pages are on two sites and followed by a
-// click, as a search result is: the engine leaves the view's scripts out of a
-// document reached that way, and out of one Back or Forward returns to across
-// sites, so the page never said whether it was dark. The dark scheme is a dark
-// Browser theme's, whose ground the darkened page lands on.
+// click, as a search result is: an engine before 6.140.0-4 left the view's
+// scripts out of a document reached that way, and out of one Back or Forward
+// returns to across sites, so the page never said whether it was dark (#988).
+// The dark scheme is a dark Browser theme's, whose ground the darkened page
+// lands on.
 void QtEngineContractTest::qtKeepsAPagesOwnDarkThemeAfterBackAndForward()
 {
-    // Each page links to the other site across the window's lower half.
-    const auto linkTo = [](const char *host, const char *path) {
-        return "<a id=go style=\"position:absolute;left:0;top:300px;width:200px;"
-               "height:100px\">elsewhere</a><script>go.href = 'http://"
-            + QByteArray(host) + ":' + location.port + '" + path + "';</script>";
-    };
+#if OMAWEB_KNOWN_EXTENSIONS
     SiteServer server({
         {"/own",
             SiteServer::html("<!doctype html><style>body{margin:0;background:#f5f5f5}"
                              "@media (prefers-color-scheme: dark){body{background:#334455}}"
                              "</style>"
-                + brightBlock + linkTo("localhost", "/light"))},
+                + brightBlock + linkAcrossTheWindowTo("localhost", "/light"))},
         {"/light",
             SiteServer::html("<!doctype html><body style=\"margin:0;background:#fff\">"
-                + linkTo("127.0.0.1", "/own"))},
+                + linkAcrossTheWindowTo("127.0.0.1", "/own"))},
         {"/route", SiteServer::html("<!doctype html>")},
     });
     QVERIFY(server.listen(QHostAddress::LocalHost));
@@ -4178,11 +4202,9 @@ void QtEngineContractTest::qtKeepsAPagesOwnDarkThemeAfterBackAndForward()
     const auto darkened = [&] {
         return isDark(ground()) && !shown.adapter->property("pageOwnGroundDark").toBool();
     };
-    const auto follow
-        = [&shown] { QTest::mouseClick(&shown.window, Qt::LeftButton, {}, QPoint(100, 350)); };
-    const auto step = [&shown](const char *method) {
-        return QMetaObject::invokeMethod(shown.adapter.get(), method);
-    };
+    const auto follow = [&shown] { followTheLink(shown.window); };
+    const auto step
+        = [&shown](const char *method) { return stepThroughHistory(shown.adapter.get(), method); };
     QVERIFY2(settlesOn("/own", leftAsWritten), qPrintable(ground().name()));
     follow();
     QVERIFY2(settlesOn("/light", darkened), qPrintable(ground().name()));
@@ -4197,6 +4219,87 @@ void QtEngineContractTest::qtKeepsAPagesOwnDarkThemeAfterBackAndForward()
     QVERIFY2(settlesOn("/light", darkened), qPrintable(ground().name()));
     QVERIFY(step("goForward"));
     QVERIFY2(settlesOn("/own", leftAsWritten), qPrintable(ground().name()));
+#else
+    QSKIP("Only Omaweb's own engine runs a view's scripts in a document reached across sites.");
+#endif
+}
+
+// Every document the view shows runs the view's scripts, in both worlds and
+// at each injection point, as a reload gives them: one a link opens on another
+// site, and one Back or Forward returns to across sites (#988). Such a
+// document is made in a main frame of its own while the frame it replaces is
+// still there, by default in the same renderer process, and an engine before
+// 6.140.0-4 dropped the view's scripts from that process as the old frame went.
+void QtEngineContractTest::qtRunsTheViewsScriptsAfterACrossSiteNavigation()
+{
+#if OMAWEB_KNOWN_EXTENSIONS
+    SiteServer server({
+        {"/one", SiteServer::html("<!doctype html>" + linkAcrossTheWindowTo("localhost", "/two"))},
+        {"/two", SiteServer::html("<!doctype html>" + linkAcrossTheWindowTo("127.0.0.1", "/one"))},
+    });
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    ViewInWindow shown;
+    QVERIFY(shown.create(server.url("/one")));
+    QVERIFY(QTest::qWaitForWindowExposed(&shown.window));
+
+    // What the scripts left in the document at `path` once it has loaded,
+    // written to its title after a count of the reads and the document's own
+    // path, since a document Back restores keeps its title: globals of scripts
+    // made with the document and of one run once it is parsed, in Omaweb's
+    // world, and the media session the page's own world is given.
+    int reads = 0;
+    const auto scripted = [&shown, &reads](const char *path) {
+        const auto title = [&] { return shown.adapter->property("pageTitle").toString(); };
+        QString last;
+        QDeadlineTimer deadline(10000);
+        while (!deadline.hasExpired()) {
+            if (shown.adapter->property("loading").toBool()) {
+                QTest::qWait(50);
+                continue;
+            }
+            QMetaObject::invokeMethod(shown.webView, "runJavaScript",
+                Q_ARG(QString,
+                    QStringLiteral("document.documentElement.dataset.read = ["
+                                   "typeof globalThis.__omawebHistorySwipeCanStart,"
+                                   "typeof globalThis.__omawebFormHistory,"
+                                   "typeof globalThis.__omawebScrollReport,"
+                                   "typeof globalThis.__omawebContentEditableEdited,"
+                                   "typeof globalThis.__omawebWatchGround].join(' ')")),
+                Q_ARG(quint32, QWebEngineScript::ApplicationWorld));
+            QMetaObject::invokeMethod(shown.webView, "runJavaScript",
+                Q_ARG(QString,
+                    QStringLiteral("document.title = '%1 ' + location.pathname + ' '"
+                                   " + document.documentElement.dataset.read + ' '"
+                                   " + (Function.prototype.toString.call(Object.getPrototypeOf("
+                                   "navigator.mediaSession).setActionHandler)"
+                                   ".includes('[native code]') ? 'native' : 'wrapped')")
+                        .arg(++reads)));
+            const QString read = QString::number(reads) + QLatin1Char(' ');
+            if (!QTest::qWaitFor([&] { return title().startsWith(read); }, 1000))
+                continue;
+            last = title().mid(read.size());
+            const QString here = QString::fromLatin1(path) + QLatin1Char(' ');
+            if (last.startsWith(here))
+                return last.mid(here.size());
+        }
+        return QStringLiteral("never read at %1: %2").arg(QString::fromLatin1(path), last);
+    };
+    const QString all = QStringLiteral("function object function boolean function wrapped");
+    const auto follow = [&shown] { followTheLink(shown.window); };
+    const auto step
+        = [&shown](const char *method) { return stepThroughHistory(shown.adapter.get(), method); };
+    QCOMPARE(scripted("/one"), all);
+    follow();
+    QCOMPARE(scripted("/two"), all);
+    QVERIFY(step("goBack"));
+    QCOMPARE(scripted("/one"), all);
+    QVERIFY(step("goForward"));
+    QCOMPARE(scripted("/two"), all);
+    follow();
+    QCOMPARE(scripted("/one"), all);
+#else
+    QSKIP("Only Omaweb's own engine runs a view's scripts in a document reached across sites.");
+#endif
 }
 
 // The setting reaches the page already open: no navigation is made for it, so

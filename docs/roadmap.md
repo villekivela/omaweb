@@ -118,7 +118,10 @@ catches up with quattro ([#972](https://github.com/villekivela/omaweb/issues/972
 
 [v0.25.0](https://github.com/villekivela/omaweb/milestone/27) is the release in progress. It builds
 the Ladybird adapter and ships `omaweb-ladybird` beside `omaweb`, once it runs pages
-([#980](https://github.com/villekivela/omaweb/issues/980)).
+([#980](https://github.com/villekivela/omaweb/issues/980)). A page reached by a link to another
+site, or by Back or Forward across sites, runs every one of the view's scripts, as a reload does,
+through a patch in the engine series ([#988](https://github.com/villekivela/omaweb/issues/988)), and
+Omaweb needs engine 6.140.0-4 for it.
 
 What makes Omaweb beta is not yet decided. The milestones are the planned work, not a gate.
 
