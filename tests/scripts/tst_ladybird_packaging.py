@@ -61,7 +61,7 @@ def version_built_at(*tags_and_commits: str) -> str:
             else:
                 git("tag", step)
         done = subprocess.run(
-            ("bash", "-c", 'source "$1"; srcdir="$2"; cd "$2"; pkgver', "pkgver", "PKGBUILD", temporary),
+            ("bash", "-c", 'source "$1"; cd "$2"; pkgver', "pkgver", "PKGBUILD", temporary),
             cwd=ROOT / "packaging" / "ladybird",
             capture_output=True,
             text=True,
