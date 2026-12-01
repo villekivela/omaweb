@@ -46,6 +46,7 @@ endif()
 # The browser itself, which needs the shell target the root file defines after
 # this directory, so the root calls this once that exists. It is built only
 # where the bridge has been built inside Ladybird's tree and is named here.
+option(OMAWEB_LADYBIRD_CONFORMANCE "Build the shared engine test set against the real Hub" OFF)
 set(OMAWEB_LADYBIRD_BRIDGE_LIBRARY "" CACHE FILEPATH
     "libomaweb_ladybird_bridge.so, built inside Ladybird's tree")
 function(omaweb_add_ladybird_browser)
@@ -69,6 +70,29 @@ function(omaweb_add_ladybird_browser)
         Qt6::Qml
         Qt6::Quick
     )
+    # The cases every adapter is held to, run on this one over the real Hub. It
+    # is built only on request, where the bridge is, since it starts Ladybird.
+    if(OMAWEB_LADYBIRD_CONFORMANCE)
+        find_package(Qt6 REQUIRED COMPONENTS Test)
+        qt_add_executable(omaweb-ladybird-conformance-tests
+            "${CMAKE_SOURCE_DIR}/tests/engine/tst_ladybirdconformance.cpp")
+        target_link_libraries(omaweb-ladybird-conformance-tests PRIVATE
+            omaweb-engine-ladybird
+            omaweb-engine-api
+            omaweb-ladybird-bridge
+            # The vcpkg libcurl would shadow the system one (see the bridge).
+            "/usr/lib/libcurl.so.4"
+            Qt6::Gui
+            Qt6::Qml
+            Qt6::Quick
+            Qt6::Test
+        )
+        target_compile_definitions(omaweb-ladybird-conformance-tests PRIVATE
+            OMAWEB_LADYBIRD_ENGINE_VIEW_PATH="${CMAKE_SOURCE_DIR}/src/engine/ladybird/EngineView.qml"
+            OMAWEB_KEYBOARD_NAVIGATION_SCRIPT_PATH="${CMAKE_SOURCE_DIR}/src/engine/api/keyboard-navigation.js"
+        )
+        omaweb_strict_target(omaweb-ladybird-conformance-tests)
+    endif()
     omaweb_configure_qml(omaweb-ladybird "src/engine/ladybird/EngineView.qml"
         "src/engine/ladybird/EngineProfile.qml" "Omaweb.Engine.Ladybird")
     target_compile_definitions(omaweb-ladybird PRIVATE
