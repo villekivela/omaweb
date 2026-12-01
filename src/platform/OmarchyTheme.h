@@ -14,8 +14,13 @@ struct OmarchyThemePaths {
     // `~/.local/state/omarchy`: what Omarchy generates, and the evidence that
     // Omarchy is installed at all.
     QString state;
+    // What Omaweb's files in those directories are called, so each browser has
+    // its own template and rendered palette: `omaweb` for the Qt browser and
+    // `omaweb-ladybird` for the other, which would otherwise write the same
+    // files.
+    QString name = QStringLiteral("omaweb");
 
-    static OmarchyThemePaths fromEnvironment();
+    static OmarchyThemePaths fromEnvironment(const QString &name = QStringLiteral("omaweb"));
 
     // The template Omaweb wants to be there, and the palette Omarchy renders
     // it into for whichever theme is active.

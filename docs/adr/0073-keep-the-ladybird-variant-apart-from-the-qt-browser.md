@@ -33,6 +33,7 @@ second set of Spaces, which Sync's bookmarks soften and which an experimental br
 
 ## What ships later
 
-The adapter, the Ladybird engine package, `omaweb-ladybird` and its launcher entry, and the install
-script's `--ladybird` flag arrive with #980, so nothing installable reaches a reader before it runs
-pages. The pin starts at Ladybird's alpha tag `2026.47.7`.
+The adapter, the Ladybird engine package, `omaweb-ladybird` and its launcher entry arrive with #980,
+and build from source only. Publishing the packages, the install script's `--ladybird` flag and a
+README section on installing them come later, so nothing installable reaches a reader before it runs
+pages and is published. The pin starts at Ladybird's alpha tag `2026.47.7`.

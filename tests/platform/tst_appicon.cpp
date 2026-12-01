@@ -95,6 +95,7 @@ private slots:
     void writesNoEntryWithoutAnInstalledOne();
     void namesTheIconByItsAbsolutePath();
     void readsTheDirectoriesTheDesktopStandardNames();
+    void theLadybirdVariantFollowsItsOwnLauncherEntry();
 
 private:
     // A machine that has Omarchy and the installed package, in a temporary
@@ -485,6 +486,25 @@ void AppIconTest::readsTheDirectoriesTheDesktopStandardNames()
         QDir(root).filePath(QStringLiteral("config/omarchy/themed/omaweb-icon.svg.tpl")));
     QCOMPARE(layout.renderedIcon(),
         QDir(root).filePath(QStringLiteral("state/omarchy/current/theme/omaweb-icon.svg")));
+}
+
+// Both browsers have a launcher entry, and the Ladybird one must never edit
+// the Qt browser's.
+void AppIconTest::theLadybirdVariantFollowsItsOwnLauncherEntry()
+{
+    const auto root = m_home->filePath(QStringLiteral("xdg"));
+    qputenv("XDG_DATA_HOME", QDir(root).filePath(QStringLiteral("data")).toLocal8Bit());
+    qputenv("XDG_DATA_DIRS", QDir(root).filePath(QStringLiteral("system")).toLocal8Bit());
+    const auto layout = AppIconPaths::fromEnvironment(
+        QDir(root).filePath(QStringLiteral("omaweb")), QStringLiteral("omaweb-ladybird"));
+
+    QCOMPARE(layout.userEntry,
+        QDir(root).filePath(QStringLiteral("data/applications/omaweb-ladybird.desktop")));
+    // The icon template and the icon Omarchy renders from it are the
+    // variant's own, so the two browsers never write one file.
+    QVERIFY(layout.iconTemplate().endsWith(QStringLiteral("/themed/omaweb-ladybird-icon.svg.tpl")));
+    QVERIFY(
+        layout.renderedIcon().endsWith(QStringLiteral("/current/theme/omaweb-ladybird-icon.svg")));
 }
 
 // The app icon is files and one detached process, so the suite needs no

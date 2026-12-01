@@ -125,6 +125,11 @@ Rectangle {
     // What Omaweb knows about its own age, so About can say whether this build
     // is current and offer the reader the switch that stops it asking.
     property var releaseWatch: null
+    // What About says of this build in place of the Alpha caption, when its
+    // engine lacks things the reader would expect.
+    property string buildStage: ""
+    // Whether About offers to make this build the default browser.
+    property bool defaultBrowserOffered: true
     property var globalPrivacyControl: null
     // HTTPS-only mode's switch, browser-wide like the one above.
     property var httpsOnly: null
@@ -4645,9 +4650,10 @@ Rectangle {
                     // section's to state, row by row, rather than a caption's
                     // to summarise into advice about what to browse.
                     Text {
+                        objectName: "aboutStage"
                         width: pane.width
-                        text: qsTr(
-                                  "Alpha. Expect bugs. The Security section states what this build verifies and what it leaves to you.")
+                        text: root.buildStage.length > 0 ? root.buildStage : qsTr(
+                                                               "Alpha. Expect bugs. The Security section states what this build verifies and what it leaves to you.")
                         color: root.colors.mutedText
                         wrapMode: Text.WordWrap
                         font.family: Style.font.family
@@ -4703,14 +4709,15 @@ Rectangle {
                     }
 
                     SectionLabel {
-                        visible: DefaultBrowser.available
+                        visible: root.defaultBrowserOffered && DefaultBrowser.available
                         colors: root.colors
                         text: qsTr("default browser")
                     }
 
                     Text {
                         objectName: "defaultBrowserState"
-                        visible: DefaultBrowser.available && DefaultBrowser.known
+                        visible: root.defaultBrowserOffered && DefaultBrowser.available
+                                 && DefaultBrowser.known
                         width: pane.width
                         text: DefaultBrowser.isDefault ? qsTr(
                                                              "Omaweb opens links from other applications.") :
@@ -4723,8 +4730,8 @@ Rectangle {
 
                     ActionButton {
                         objectName: "makeDefaultBrowserButton"
-                        visible: DefaultBrowser.available && DefaultBrowser.known &&
-                                 !DefaultBrowser.isDefault
+                        visible: root.defaultBrowserOffered && DefaultBrowser.available
+                                 && DefaultBrowser.known && !DefaultBrowser.isDefault
                         colors: root.colors
                         label: qsTr("Make Omaweb the default")
                         accessibleName: qsTr("Make Omaweb the default browser")

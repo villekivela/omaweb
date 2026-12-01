@@ -28,7 +28,10 @@ struct AppIconPaths {
     // Where the copies of the rendered icon the user entry names are kept.
     QString iconDirectory;
 
-    static AppIconPaths fromEnvironment(const QString &dataRoot);
+    // `desktopFileName` names the launcher entry, without its suffix: the entry
+    // of the browser that runs, never the other one's.
+    static AppIconPaths fromEnvironment(
+        const QString &dataRoot, const QString &desktopFileName = QStringLiteral("omaweb"));
 
     // The template Omaweb installs for the Theme icon, and the icon Omarchy
     // renders it into for whichever theme is active.

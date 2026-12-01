@@ -46,6 +46,8 @@ QTranslator *installCatalogue(
 // Where the build tree and an installed copy keep their compiled catalogues,
 // in the order to look. The installed one is found relative to the executable, so
 // a package's prefix is not baked into the binary, and comes first.
-QStringList catalogueDirectories(const QString &buildTreeDirectory);
+QStringList catalogueDirectories(const QString &buildTreeDirectory,
+    const QString &installedFromExecutable = {},
+    const QString &executableDirectory = QCoreApplication::applicationDirPath());
 
 } // namespace omaweb

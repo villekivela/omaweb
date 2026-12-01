@@ -1,5 +1,7 @@
 #include "AgentProtocol.h"
 
+#include "EngineVariant.h"
+
 #include <QCoreApplication>
 #include <QDeadlineTimer>
 #include <QDir>
@@ -22,7 +24,7 @@ QString agentSocketPath()
     // it has checked belongs to this user when the session did not set one.
     const auto base = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
 #endif
-    return QDir(base).filePath(QStringLiteral("omaweb/control.sock"));
+    return QDir(base).filePath(EngineVariant::controlSocketRelativePath(EngineVariant::current()));
 }
 
 QString agentSocketUnreachable(const QString &socketPath)

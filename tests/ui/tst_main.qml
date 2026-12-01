@@ -17382,6 +17382,30 @@ TestCase {
         findChild(window.contentItem, "closeSettingsButton").clicked();
     }
 
+    // The Ladybird build says it is experimental where a reader asks what they
+    // are running, in place of the Alpha caption, and names what it lacks.
+    function test_settingsAboutStatesTheBuildStage() {
+        window.requestSettings();
+        railSection("about").Accessible.pressAction();
+        const stage = findChild(window.contentItem, "aboutStage");
+        verify(stage !== null);
+        verify(stage.text.indexOf("Alpha.") === 0);
+
+        // The text arrives as the shell's `buildStage` context property, and
+        // goes through Main.qml to the page.
+        const text
+              = "Experimental. This build runs pages on Ladybird, which is still in development. Content blocking, find in page, zoom, printing and Private windows are not available yet, and all Spaces share one profile.";
+        buildStageProbe.show(text);
+        tryCompare(stage, "text", text);
+
+        buildStageProbe.show("");
+        tryVerify(function () {
+            return stage.text.indexOf("Alpha.") === 0;
+        });
+        findChild(window.contentItem, "settingsSection0").Accessible.pressAction();
+        findChild(window.contentItem, "closeSettingsButton").clicked();
+    }
+
     function test_settingsReceivesSyncLauncher() {
         const settings = findChild(window.contentItem, "settingsSurface");
         verify(settings !== null);
@@ -26531,6 +26555,32 @@ TestCase {
         compare(unknown, [false, false]);
         compare(another, [true, true]);
         compare(omaweb, [true, false]);
+    }
+
+    // A build whose launcher is not offered as the browser for links says so
+    // through the shell's `defaultBrowserOffered`, and About then offers nothing.
+    function test_aboutOffersNoDefaultBrowserWhereTheBuildDoesNotOfferOne() {
+        window.requestSettings();
+        const settings = findChild(window.contentItem, "settingsSurface");
+        settings.section = settings.sections.indexOf("about");
+        const state = findChild(settings, "defaultBrowserState");
+        const button = findChild(settings, "makeDefaultBrowserButton");
+        DefaultBrowser.available = true;
+        DefaultBrowser.known = true;
+        DefaultBrowser.isDefault = false;
+        tryCompare(button, "visible", true);
+
+        buildStageProbe.offerDefaultBrowser(false);
+        tryCompare(button, "visible", false);
+        tryCompare(state, "visible", false);
+
+        buildStageProbe.offerDefaultBrowser(true);
+        tryCompare(button, "visible", true);
+        tryCompare(state, "visible", true);
+
+        DefaultBrowser.available = false;
+        DefaultBrowser.known = false;
+        window.settingsOpen = false;
     }
 
     function test_theFooterMarksAReleaseTheReaderHasNotSeen() {

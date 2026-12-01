@@ -2,6 +2,7 @@
 
 #include "AgentCommand.h"
 #include "AgentMcp.h"
+#include "AgentProtocol.h"
 #include "LaunchRequest.h"
 
 #include <QCoreApplication>
@@ -69,6 +70,44 @@ QString findAgentBrowser(const QString &clientDirectory, const QString &installe
         }
     }
     return {};
+}
+
+std::optional<int> answerWithoutBrowser(
+    int &argc, char **argv, const QString &versionText, const QString &applicationVersion)
+{
+    QStringList arguments;
+    for (int index = 0; index < argc; ++index) {
+        arguments.append(QString::fromLocal8Bit(argv[index]));
+    }
+    // First, and before anything that can refuse to start or hand over to a
+    // browser already running. A build has to be able to say what it is
+    // exactly when it will not run, because that refusal is what a bug report
+    // is about, and asking a running browser would answer for that one instead.
+    if (readVersionRequest(arguments)) {
+        std::fprintf(stdout, "%s\n", qPrintable(versionText));
+        return 0;
+    }
+    // Help is answered before anything is built or opened: it must never
+    // start a browser on the reader's profile.
+    if (isAgentHelpCommand(arguments)) {
+        return printAgentHelp(arguments);
+    }
+    if (isAgentMcpCommand(arguments)) {
+        QCoreApplication client(argc, argv);
+        QCoreApplication::setApplicationVersion(applicationVersion);
+        return runAgentMcp(arguments, agentSocketPath(),
+            [] { return startAgentBrowser(QCoreApplication::applicationFilePath()); });
+    }
+    if (isAgentCommand(arguments)) {
+        QCoreApplication client(argc, argv);
+        QCoreApplication::setApplicationVersion(applicationVersion);
+        return runAgentCommand(arguments, agentSocketPath());
+    }
+    if (const auto option = misplacedAgentOption(arguments); !option.isEmpty()) {
+        std::fprintf(stderr, "%s\n", qPrintable(misplacedAgentOptionMessage(option)));
+        return 2;
+    }
+    return std::nullopt;
 }
 
 int runAgentClient(

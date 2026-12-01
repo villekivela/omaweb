@@ -246,6 +246,13 @@ void OmarchyThemeTest::readsTheDirectoriesTheDesktopStandardNames()
     QCOMPARE(bare.state, QDir::home().filePath(QStringLiteral(".local/state/omarchy")));
     QVERIFY(bare.renderedTheme().endsWith(QStringLiteral("/current/theme/omaweb.json")));
     QVERIFY(bare.userTemplate().endsWith(QStringLiteral("/themed/omaweb.json.tpl")));
+
+    // The Ladybird browser renders through a template and into a palette of its
+    // own, which the Qt browser neither writes nor reads.
+    const auto ladybird = OmarchyThemePaths::fromEnvironment(QStringLiteral("omaweb-ladybird"));
+    QVERIFY(
+        ladybird.renderedTheme().endsWith(QStringLiteral("/current/theme/omaweb-ladybird.json")));
+    QVERIFY(ladybird.userTemplate().endsWith(QStringLiteral("/themed/omaweb-ladybird.json.tpl")));
 }
 
 // Following the desktop's theme is files and one detached process, so this

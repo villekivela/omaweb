@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Omaweb (Ladybird, experimental)
+GenericName=Web Browser
+Comment=Experimental Omaweb on the Ladybird engine
+Exec=omaweb-ladybird %u
+Icon=omaweb-ladybird
+Terminal=false
+Categories=Network;WebBrowser;
+StartupNotify=true
+StartupWMClass=omaweb-ladybird

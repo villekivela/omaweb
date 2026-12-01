@@ -11,6 +11,12 @@ RunningBrowser::RunningBrowser(QObject *parent)
 {
 }
 
+RunningBrowser::RunningBrowser(const Names &names, QObject *parent)
+    : QObject(parent)
+    , m_names(names)
+{
+}
+
 RunningBrowser::~RunningBrowser() = default;
 
 bool RunningBrowser::isPrimary() const { return m_primary; }

@@ -241,12 +241,6 @@ endif()
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/content-blocker/LADYBIRD_REVISION"
     omaweb_ladybird_revision LIMIT_COUNT 1)
 
-# The Ladybird variant is its own build (ADR 0073). Nothing of it is configured
-# unless a preset asks, so a Qt edit never reaches it.
-if(OMAWEB_BUILD_LADYBIRD)
-    add_subdirectory(src/engine/ladybird)
-endif()
-
 # uBlock Origin's scriptlet library and substitute resources. The content
 # blocker builds their descriptor files into its own binary, so the pin belongs
 # to the bootstrap rather than to this build; the integrity test below is what
@@ -779,6 +773,35 @@ target_compile_definitions(omaweb-engine-api PUBLIC
     OMAWEB_AGENT_NETWORK=$<BOOL:${OMAWEB_AGENT_NETWORK}>)
 omaweb_strict_target(omaweb-engine-api)
 
+# The pool belongs to engines that paint on the GPU, so the Qt browser does
+# not link it: only this test, and the Ladybird variant, do.
+pkg_check_modules(OMAWEB_EGL QUIET IMPORTED_TARGET egl glesv2)
+pkg_check_modules(GBM QUIET IMPORTED_TARGET gbm)
+if(TARGET PkgConfig::OMAWEB_EGL AND TARGET PkgConfig::GBM)
+    add_library(omaweb-dmabuf-frames STATIC
+        src/engine/dmabuf/DmaBufFrame.h
+        src/engine/dmabuf/DmaBufTexturePool.cpp
+        src/engine/dmabuf/DmaBufTexturePool.h
+    )
+    target_include_directories(omaweb-dmabuf-frames PUBLIC src/engine/dmabuf)
+    target_link_libraries(omaweb-dmabuf-frames PUBLIC Qt6::Core PkgConfig::OMAWEB_EGL)
+    omaweb_strict_target(omaweb-dmabuf-frames)
+    if(BUILD_TESTING)
+        qt_add_executable(omaweb-dmabuf-texture-pool-tests tests/engine/tst_dmabuftexturepool.cpp)
+        target_link_libraries(omaweb-dmabuf-texture-pool-tests PRIVATE
+            omaweb-dmabuf-frames PkgConfig::GBM Qt6::Test)
+        omaweb_strict_target(omaweb-dmabuf-texture-pool-tests)
+        add_test(NAME omaweb-dmabuf-texture-pool COMMAND omaweb-dmabuf-texture-pool-tests)
+    endif()
+endif()
+
+# The Ladybird variant is its own build (ADR 0073). Nothing of it is configured
+# unless a preset asks, so a Qt edit never reaches it. It follows the engine API
+# and the Qt packages it builds on.
+if(OMAWEB_BUILD_LADYBIRD)
+    add_subdirectory(src/engine/ladybird)
+endif()
+
 if(OMAWEB_BUILD_BROWSER)
     add_library(omaweb-engine-qt STATIC
         src/engine/qt/PageGlide.cpp
@@ -1153,6 +1176,14 @@ qt_add_lupdate(
     OPTIONS -locations none -no-obsolete
 )
 set(omaweb_translations_directory "${CMAKE_CURRENT_BINARY_DIR}")
+# Where each browser finds the catalogues it installs, from its own directory:
+# the Qt browser sits in lib/omaweb and the Ladybird one in
+# lib/omaweb-ladybird/bin, so the way to share/ differs.
+file(RELATIVE_PATH omaweb_qt_translations_from_browser
+    "${CMAKE_INSTALL_FULL_LIBDIR}/omaweb" "${CMAKE_INSTALL_FULL_DATADIR}/omaweb/translations")
+file(RELATIVE_PATH omaweb_ladybird_translations_from_browser
+    "${CMAKE_INSTALL_FULL_LIBDIR}/omaweb-ladybird/bin"
+    "${CMAKE_INSTALL_FULL_DATADIR}/omaweb-ladybird/translations")
 qt_add_lrelease(
     TS_FILES ${omaweb_translation_files}
     QM_FILES_OUTPUT_VARIABLE omaweb_qm_files
@@ -1255,11 +1286,34 @@ function(omaweb_configure_qml target engine_view engine_profile engine_module)
     endif()
 endfunction()
 
+# What a browser needs whatever engine draws its pages: Spaces, settings, theme,
+# windows and the one running instance. An engine's own main builds around it.
+if(OMAWEB_BUILD_BROWSER OR OMAWEB_BUILD_LADYBIRD)
+    add_library(omaweb-shell STATIC src/shell/Shell.cpp src/shell/Shell.h)
+    target_include_directories(omaweb-shell PUBLIC src/shell)
+    target_link_libraries(omaweb-shell PUBLIC
+        omaweb-core
+        omaweb-ui
+        omaweb-quickshell-shim
+        omaweb-engine-api
+        omaweb-platform
+        Qt6::Gui
+        Qt6::Qml
+        Qt6::Quick
+    )
+    omaweb_strict_target(omaweb-shell)
+endif()
+
+if(OMAWEB_BUILD_LADYBIRD AND COMMAND omaweb_add_ladybird_browser)
+    omaweb_add_ladybird_browser()
+endif()
+
 if(OMAWEB_BUILD_BROWSER)
     qt_add_executable(omaweb-browser MACOSX_BUNDLE src/main.cpp)
     target_link_libraries(omaweb-browser PRIVATE
         omaweb-core
         omaweb-ui
+        omaweb-shell
         omaweb-quickshell-shim
         omaweb-engine-qt
         omaweb-platform
@@ -1317,7 +1371,8 @@ if(OMAWEB_BUILD_BROWSER)
         file(RELATIVE_PATH omaweb_agent_skill_from_browser
             "${CMAKE_INSTALL_FULL_LIBDIR}/omaweb" "${CMAKE_INSTALL_FULL_DATADIR}/omaweb/skills/omaweb")
         target_compile_definitions(omaweb-browser PRIVATE
-            OMAWEB_AGENT_SKILL_FROM_BROWSER="${omaweb_agent_skill_from_browser}")
+            OMAWEB_AGENT_SKILL_FROM_BROWSER="${omaweb_agent_skill_from_browser}"
+            OMAWEB_TRANSLATIONS_FROM_BROWSER="${omaweb_qt_translations_from_browser}")
 
         # Off the PATH: `omaweb` there is the small client, which hands
         # everything that is not a verb to this.
@@ -1643,6 +1698,12 @@ if(BUILD_TESTING)
             COMMAND ${Python3_EXECUTABLE}
                 ${CMAKE_CURRENT_SOURCE_DIR}/tests/scripts/tst_install.py
         )
+        # The Ladybird packages share no path, name or relation with Omaweb's,
+        # so both are installed and both run.
+        add_test(NAME omaweb-ladybird-packaging
+            COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests/scripts/tst_ladybird_packaging.py
+        )
         # Which construct each terminal colour is read as -- the same claim the
         # Omarchy template makes for a desktop that renders the palette itself.
         add_test(NAME omaweb-terminal-theme-import
@@ -1901,6 +1962,10 @@ if(BUILD_TESTING)
     target_link_libraries(omaweb-translations-tests PRIVATE omaweb-core omaweb-platform Qt6::Test)
     target_compile_definitions(omaweb-translations-tests PRIVATE
         OMAWEB_TRANSLATIONS_DIRECTORY="${omaweb_translations_directory}"
+        OMAWEB_QT_TRANSLATIONS_FROM_BROWSER="${omaweb_qt_translations_from_browser}"
+        OMAWEB_LADYBIRD_TRANSLATIONS_FROM_BROWSER="${omaweb_ladybird_translations_from_browser}"
+        OMAWEB_LIBDIR="${CMAKE_INSTALL_LIBDIR}"
+        OMAWEB_DATADIR="${CMAKE_INSTALL_DATADIR}"
     )
     add_dependencies(omaweb-translations-tests omaweb-translations)
     omaweb_strict_target(omaweb-translations-tests)
@@ -2284,6 +2349,7 @@ if(BUILD_TESTING)
         # the launch sends it, and sends what a launcher would.
         qt_add_executable(omaweb-running-browser-tests tests/platform/tst_runningbrowser.cpp)
         target_link_libraries(omaweb-running-browser-tests PRIVATE
+            omaweb-core
             omaweb-platform
             Qt6::DBus
             Qt6::Test
@@ -2479,6 +2545,21 @@ if(BUILD_TESTING)
     set_tests_properties(omaweb-qml-load PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
     )
+
+    # The shell's own lifetime, on a scratch home and no session bus, so a
+    # test never reaches the reader's browser or profile.
+    if(TARGET omaweb-shell)
+        qt_add_executable(omaweb-shell-tests tests/shell/tst_shell.cpp)
+        target_link_libraries(omaweb-shell-tests PRIVATE omaweb-shell Qt6::Test)
+        omaweb_configure_qml(omaweb-shell-tests "src/ui-lab/MockEngineView.qml"
+            "src/ui-lab/MockEngineProfile.qml" "Omaweb.Engine.Mock")
+        omaweb_strict_target(omaweb-shell-tests)
+        add_test(NAME omaweb-shell COMMAND omaweb-shell-tests)
+        set(omaweb_shell_test_home "${CMAKE_CURRENT_BINARY_DIR}/shell-test-home")
+        set_tests_properties(omaweb-shell PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent;HOME=${omaweb_shell_test_home};XDG_CONFIG_HOME=${omaweb_shell_test_home}/config;XDG_DATA_HOME=${omaweb_shell_test_home}/data;XDG_CACHE_HOME=${omaweb_shell_test_home}/cache;XDG_RUNTIME_DIR=${omaweb_shell_test_home}/run"
+        )
+    endif()
 
     # The same load with a decoy Quickshell on the import path, which is the
     # shape of an Omarchy host: the shim's qmldir has to win over a real module

@@ -311,7 +311,7 @@ QStringList lastCrashLines(const ProblemReportRun &run)
     return lines;
 }
 
-QString configRootFromEnvironment()
+QString configRootFromEnvironment(EngineVariant::Kind variant)
 {
     const auto override = qEnvironmentVariable("OMAWEB_CONFIG_ROOT");
     if (!override.isEmpty()) {
@@ -319,7 +319,7 @@ QString configRootFromEnvironment()
     }
     const auto xdg = qEnvironmentVariable("XDG_CONFIG_HOME");
     const auto base = xdg.isEmpty() ? QDir::home().filePath(QStringLiteral(".config")) : xdg;
-    return EngineVariant::configRoot(EngineVariant::Qt, base);
+    return EngineVariant::configRoot(variant, base);
 }
 
 QList<ProblemReportSection> problemReportFromDisk(

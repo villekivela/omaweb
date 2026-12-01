@@ -38,7 +38,17 @@ public:
     };
     Q_ENUM(HandOver)
 
+    // The name a browser claims on the session bus and the object it answers
+    // on. The two browsers Omaweb ships have one each, so a link handed to one
+    // never reaches the other.
+    struct Names {
+        QString busName;
+        QString objectPath;
+    };
+
+    // The Qt browser's names.
     explicit RunningBrowser(QObject *parent = nullptr);
+    explicit RunningBrowser(const Names &names, QObject *parent = nullptr);
     ~RunningBrowser() override;
 
     // True when this process holds the desktop's claim, which is also the case
@@ -70,6 +80,7 @@ signals:
     void privateWindowRequested(const QUrl &url, const QString &activationToken);
 
 private:
+    Names m_names;
     bool m_primary = true;
 };
 

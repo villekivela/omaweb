@@ -23,7 +23,9 @@ each Space keeps separate engine-managed login state.
   Developer-tools capabilities.
 - `omaweb-engine-qt` supplies the default engine view without leaking QtWebEngine imports into
   shared QML.
-- `omaweb-engine-ladybird` is an optional build outside the default graph.
+- `omaweb-engine-ladybird` is an optional build outside the default graph: the Ladybird engine view
+  over a `PageBackend`, and the bridge library that implements it inside Ladybird's tree
+  ([ADR 0074](adr/0074-drive-ladybird-through-a-bridge-built-in-its-tree.md)).
 - `omaweb-quickshell-shim` registers the `Quickshell`, `Quickshell.Hyprland`, `Quickshell.Io` and
   `Quickshell.Services.Pipewire` QML types the vendored Omarchy component kit imports, and shadows
   the real Quickshell an Omarchy host installs into Qt's qml directory.

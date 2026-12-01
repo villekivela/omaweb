@@ -101,6 +101,11 @@ CPP_NOT_CHROME = (
 
 # Prose-looking literals that stay English by design, as {file: {literal: reason}}.
 CPP_ENGLISH = {
+    "LadybirdBridge.cpp": {
+        "Ladybird did not start: {}": "a diagnostic on stderr, in Ladybird's own format",
+        "Ladybird has this profile open already": "a diagnostic on stderr",
+        "Ladybird stopped: {}": "a diagnostic on stderr, in Ladybird's own format",
+    },
     "BrowserController.cpp": {
         "New tab": "the title a tab is stored under, translated by the tab list when shown",
         "Agent activity": "the title the Agent activity tab is stored under",

@@ -6,7 +6,8 @@ namespace omaweb {
 
 EngineCapabilities::Capabilities ladybirdCapabilities()
 {
-    return EngineCapabilities::Navigation | EngineCapabilities::PersistentProfiles;
+    return EngineCapabilities::Navigation | EngineCapabilities::PersistentProfiles
+        | EngineCapabilities::RendererRecovery;
 }
 
 void registerEngineCapabilities()
