@@ -12,7 +12,9 @@
 # attached to a release, so what may be served is named here rather than
 # inferred from what is there.
 #
-# The tag says what is expected. `engine-*` is the engine alone. `v*` is the
+# The tag says what is expected. `engine-*` is the engine alone. `ladybird-*` is
+# the experimental Ladybird build (ADR 0073), its engine first, because the
+# browser depends on the engine of its own version. `v*` is the
 # browser and the small client, exactly one of each for every architecture the
 # release holds, the client first: each package is served as soon as it is
 # published, and a browser served before the client it depends on is an upgrade
@@ -49,8 +51,9 @@ done
 # In the order they are published.
 case "$tag" in
     engine-*) expected="omaweb-qtwebengine" ;;
+    ladybird-*) expected="omaweb-ladybird-engine omaweb-ladybird" ;;
     v[0-9]*) expected="omaweb-cli omaweb" ;;
-    *) refuse "$tag is neither an engine-* nor a v* release" ;;
+    *) refuse "$tag is not an engine-*, ladybird-* or v* release" ;;
 esac
 
 # One line a package: its architecture, its name and its path.

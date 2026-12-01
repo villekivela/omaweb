@@ -1060,12 +1060,29 @@ gh workflow run "Publish the engine" -f tag=engine-6.11.2
 The workflow will not serve whatever happens to be attached. It drops any signature it finds, since
 it signs what it publishes itself, and it reads each package's `.PKGINFO` and stops unless the name
 is the one the tag calls for and the architecture in the file's name is the one it was built for. An
-`engine-*` tag calls for `omaweb-qtwebengine`, and a `v*` tag for `omaweb`. The second case is the
-recovery path for a browser release whose own `publish-repo` job failed after the release was out:
-re-running that job runs the tag's copy of the workflow, so the packages are taken off the release
-and published from here instead. It also holds the secret key's fingerprint against
-`security/repo-signing-key.asc` before signing, so a rotated secret that the pages have not followed
-fails the run rather than publishing a repository nobody can install from.
+`engine-*` tag calls for `omaweb-qtwebengine`, a `ladybird-*` tag for `omaweb-ladybird-engine` and
+`omaweb-ladybird`, and a `v*` tag for `omaweb`. The `v*` case is the recovery path for a browser
+release whose own `publish-repo` job failed after the release was out: re-running that job runs the
+tag's copy of the workflow, so the packages are taken off the release and published from here
+instead. It also holds the secret key's fingerprint against `security/repo-signing-key.asc` before
+signing, so a rotated secret that the pages have not followed fails the run rather than publishing a
+repository nobody can install from.
+
+The experimental Ladybird build
+([ADR 0073](adr/0073-keep-the-ladybird-variant-apart-from-the-qt-browser.md)) is published the same
+way, for `x86_64` only. `packaging/ladybird/PKGBUILD` builds both packages in one `makepkg`, run as
+a user other than root on a checkout of a browser tag, because its version is read from that tag and
+the engine package carries the bridge built from the same source. Ladybird's build fetches its own
+dependencies and takes about half an hour on eight cores, so it is not a job of the Release
+workflow, and a browser release never waits on it. The release is named for the browser tag it was
+built from, and marked a pre-release so that it is never the latest release. The engine is published
+before the browser that depends on it:
+
+```sh
+cd packaging/ladybird
+gh release create ladybird-v0.25.0 --title "Ladybird build 0.25.0" --prerelease ./*.pkg.tar.zst
+gh workflow run "Publish the engine" -f tag=ladybird-v0.25.0
+```
 
 Signing there rather than on a laptop is a departure from ADR 0049's wording, which says signing
 never happens on a build machine. What that rule is about is a _rented_ machine: a host someone else

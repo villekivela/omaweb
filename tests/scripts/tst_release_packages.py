@@ -129,6 +129,40 @@ class EngineRelease(unittest.TestCase):
         self.assertEqual(order, [])
 
 
+class LadybirdRelease(unittest.TestCase):
+    def test_publishes_the_engine_before_the_browser(self) -> None:
+        status, order, said = publish_order(
+            "ladybird-v0.25.0",
+            [("omaweb-ladybird", "x86_64"), ("omaweb-ladybird-engine", "x86_64")],
+        )
+        self.assertEqual(status, 0, said)
+        self.assertEqual(
+            order,
+            [
+                "omaweb-ladybird-engine-0.11.0-1-x86_64.pkg.tar.zst",
+                "omaweb-ladybird-0.11.0-1-x86_64.pkg.tar.zst",
+            ],
+        )
+
+    def test_refuses_the_browser_without_its_engine(self) -> None:
+        status, order, said = publish_order("ladybird-v0.25.0", [("omaweb-ladybird", "x86_64")])
+        self.assertNotEqual(status, 0)
+        self.assertEqual(order, [])
+        self.assertIn("omaweb-ladybird-engine", said)
+
+    def test_refuses_the_qt_browser_on_a_ladybird_tag(self) -> None:
+        status, order, _ = publish_order(
+            "ladybird-v0.25.0",
+            [
+                ("omaweb-ladybird-engine", "x86_64"),
+                ("omaweb-ladybird", "x86_64"),
+                ("omaweb", "x86_64"),
+            ],
+        )
+        self.assertNotEqual(status, 0)
+        self.assertEqual(order, [])
+
+
 class Tags(unittest.TestCase):
     def test_refuses_a_tag_that_names_no_package(self) -> None:
         status, _, said = publish_order("nightly", [("omaweb", "x86_64")])

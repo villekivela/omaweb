@@ -14,14 +14,22 @@ name: Publish the engine
 # workflow's own `publish-repo` failed after the release was published. A pushed
 # tag is never moved, and re-running that job runs the tag's copy of the
 # workflow, broken step included, so the packages are taken off the release and
-# published from here instead. The tag names which packages are expected:
-# `engine-*` is the engine, and `v*` is the browser and the client.
+# published from here instead.
+#
+# It also publishes the experimental Ladybird build (ADR 0073), which is built
+# the same way, by hand with `packaging/ladybird/PKGBUILD`, because Ladybird's
+# build fetches its dependencies and runs past what a release should wait on.
+#
+# The tag names which packages are expected: `engine-*` is the engine,
+# `ladybird-*` is the Ladybird engine and browser, and `v*` is the browser and
+# the client.
 on:
   workflow_dispatch:
     inputs:
       tag:
         description:
-          "The release holding the packages: engine-6.11.2-2 for the engine, v0.7.1 for the browser"
+          "The release holding the packages: engine-6.11.2-2 for the engine, ladybird-v0.25.0 for
+          the Ladybird build, v0.7.1 for the browser"
         required: true
 
 permissions:
@@ -77,7 +85,8 @@ jobs:
       - name: Refuse any package the tag does not name
         # This workflow publishes to the repository readers install from, and
         # its input is whatever someone attached to a release. So what it will
-        # serve is named rather than inferred: `engine-*` is the engine, and
+        # serve is named rather than inferred: `engine-*` is the engine,
+        # `ladybird-*` is the Ladybird engine and browser, engine first, and
         # `v*` is the browser and the client for each architecture, client
         # first. `release_packages.sh` says why, and is what Release asks too.
         env:
