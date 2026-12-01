@@ -4114,6 +4114,7 @@ void QtEngineContractTest::qtStartsEachDocumentDarkenedAfterAPageLeftAlone()
     QVERIFY(!shown.adapter->property("pageOwnGroundDark").toBool());
 }
 
+#if OMAWEB_KNOWN_EXTENSIONS
 namespace {
 
 // A link to a page on another site across the window's lower half, where
@@ -4138,6 +4139,7 @@ bool stepThroughHistory(QObject *adapter, const char *method)
 }
 
 } // namespace
+#endif
 
 // A page with a dark theme of its own is left as written when Back or Forward
 // returns to it from a darkened page, as a reload leaves it, and the darkened
@@ -4149,6 +4151,7 @@ bool stepThroughHistory(QObject *adapter, const char *method)
 // lands on.
 void QtEngineContractTest::qtKeepsAPagesOwnDarkThemeAfterBackAndForward()
 {
+#if OMAWEB_KNOWN_EXTENSIONS
     SiteServer server({
         {"/own",
             SiteServer::html("<!doctype html><style>body{margin:0;background:#f5f5f5}"
@@ -4216,6 +4219,9 @@ void QtEngineContractTest::qtKeepsAPagesOwnDarkThemeAfterBackAndForward()
     QVERIFY2(settlesOn("/light", darkened), qPrintable(ground().name()));
     QVERIFY(step("goForward"));
     QVERIFY2(settlesOn("/own", leftAsWritten), qPrintable(ground().name()));
+#else
+    QSKIP("Only Omaweb's own engine runs a view's scripts in a document reached across sites.");
+#endif
 }
 
 // Every document the view shows runs the view's scripts, in both worlds and
@@ -4226,6 +4232,7 @@ void QtEngineContractTest::qtKeepsAPagesOwnDarkThemeAfterBackAndForward()
 // 6.140.0-4 dropped the view's scripts from that process as the old frame went.
 void QtEngineContractTest::qtRunsTheViewsScriptsAfterACrossSiteNavigation()
 {
+#if OMAWEB_KNOWN_EXTENSIONS
     SiteServer server({
         {"/one", SiteServer::html("<!doctype html>" + linkAcrossTheWindowTo("localhost", "/two"))},
         {"/two", SiteServer::html("<!doctype html>" + linkAcrossTheWindowTo("127.0.0.1", "/one"))},
@@ -4290,6 +4297,9 @@ void QtEngineContractTest::qtRunsTheViewsScriptsAfterACrossSiteNavigation()
     QCOMPARE(scripted("/two"), all);
     follow();
     QCOMPARE(scripted("/one"), all);
+#else
+    QSKIP("Only Omaweb's own engine runs a view's scripts in a document reached across sites.");
+#endif
 }
 
 // The setting reaches the page already open: no navigation is made for it, so
