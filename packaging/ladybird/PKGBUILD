@@ -103,6 +103,10 @@ package_omaweb-ladybird-engine() {
 
     cd "$srcdir/ladybird-$_ladybird"
     DESTDIR="$pkgdir" cmake --install Build/release --prefix /usr/lib/omaweb-ladybird
+    # ICU's data library is a stub its build writes by hand, and `strip`
+    # rewrites it into one the loader crashes on, before `main`. makepkg strips
+    # only what the owner can write, so it is left read-only and unstripped.
+    chmod a-w "$pkgdir"/usr/lib/omaweb-ladybird/lib/libicudata.so.*.*
 }
 
 package_omaweb-ladybird() {

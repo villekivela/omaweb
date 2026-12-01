@@ -1071,8 +1071,8 @@ repository nobody can install from.
 The Ladybird variant ([ADR 0073](adr/0073-keep-the-ladybird-variant-apart-from-the-qt-browser.md))
 is published the same way, for `x86_64` only. `packaging/ladybird/PKGBUILD` builds both packages in
 one `makepkg`, so the engine package carries the bridge built from the same source as the browser.
-Ladybird's build fetches its own dependencies and takes about half an hour on eight cores, so it is
-not a job of the Release workflow, and a browser release never waits on it.
+Ladybird's build fetches its own dependencies and takes about an hour on eight cores from cold, so
+it is not a job of the Release workflow, and a browser release never waits on it.
 
 It is built in a fresh clone, as a user other than root, on the commit the browser release is tagged
 on. The tag has to be there before the build, even if only locally, because `pkgver()` reads the
