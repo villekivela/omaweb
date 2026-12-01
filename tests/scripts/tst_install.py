@@ -300,29 +300,6 @@ class Install(unittest.TestCase):
         self.assertEqual(machine.conf.read_text(encoding="utf-8"), PACMAN_CONF + BLOCK)
         self.assertEqual(machine.log[-1], "pacman -Syu --needed --noconfirm omaweb")
 
-    def test_ladybird_installs_the_experimental_browser_and_removes_nothing(self):
-        for omarchy, install in (
-            (False, "pacman -Syu --needed --noconfirm omaweb-ladybird"),
-            (True, "pacman -S --needed --noconfirm omaweb-ladybird"),
-        ):
-            with self.subTest(omarchy=omarchy):
-                machine = self.stand_in(omarchy=omarchy)
-                result = machine.run("--yes", "--ladybird", answer=None)
-                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertEqual(machine.conf.read_text(encoding="utf-8"), PACMAN_CONF + BLOCK)
-                self.assertEqual(machine.log[-1], install)
-                self.assertFalse(any(" -R" in line for line in machine.log), machine.log)
-                self.assertIn("omaweb-ladybird", result.stdout)
-                self.assertIn("experimental", result.stdout)
-
-    def test_an_unknown_option_names_the_ones_there_are(self):
-        machine = self.stand_in()
-        result = machine.run("--chromium")
-        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn("--yes", result.stderr)
-        self.assertIn("--ladybird", result.stderr)
-        self.assertEqual(machine.log, [])
-
     def test_without_a_terminal_or_yes_it_asks_for_yes_and_changes_nothing(self):
         for shell in SHELLS:
             with self.subTest(shell):

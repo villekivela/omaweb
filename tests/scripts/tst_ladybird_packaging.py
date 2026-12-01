@@ -18,7 +18,6 @@ PKGBUILD = (ROOT / "packaging" / "ladybird" / "PKGBUILD").read_text(encoding="ut
 DESKTOP = (ROOT / "packaging" / "ladybird" / "omaweb-ladybird.desktop").read_text(encoding="utf-8")
 QT_PKGBUILD = (ROOT / "packaging" / "PKGBUILD").read_text(encoding="utf-8")
 QT_DESKTOP = (ROOT / "packaging" / "omaweb.desktop").read_text(encoding="utf-8")
-README = (ROOT / "README.md").read_text(encoding="utf-8")
 PIN = (ROOT / "third_party" / "content-blocker" / "LADYBIRD_REVISION").read_text(encoding="utf-8")
 
 
@@ -67,10 +66,6 @@ class LadybirdPackaging(unittest.TestCase):
         self.assertNotEqual(entry(DESKTOP, "Icon"), entry(QT_DESKTOP, "Icon"))
         # It is not offered as the default browser: the Qt one is.
         self.assertNotIn("x-scheme-handler/http", DESKTOP)
-
-    def test_the_readme_documents_how_to_install_it(self):
-        self.assertIn("--ladybird", README)
-        self.assertIn("omaweb-ladybird", README)
 
     def test_the_qt_package_knows_nothing_of_it(self):
         self.assertNotIn("ladybird", QT_PKGBUILD.lower())

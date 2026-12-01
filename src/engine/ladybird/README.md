@@ -11,6 +11,10 @@ Pages are drawn through a Qt Quick texture: the GPU frame is imported from its d
 `DmaBufTexturePool`, and a frame painted on the CPU is drawn as an image. The upstream
 helper-process sandbox is Ladybird's and is not touched.
 
+The build is from source only: `packaging/ladybird/PKGBUILD` is the recipe for the engine package
+(Ladybird at the pinned tag with the bridge added) and the browser package, and `makepkg` builds
+both. The packages are not published, and the install script does not offer them.
+
 The tests that need no Ladybird run with the `ladybird` preset and a fake `PageBackend`
 (`tst_ladybirdengineview.cpp`). The tests that drive the real Hub and WebContent
 (`tst_ladybirdbridge.cpp`) are built inside Ladybird's tree with the bridge, as the package does:
