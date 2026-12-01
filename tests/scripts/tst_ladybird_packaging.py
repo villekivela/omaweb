@@ -10,6 +10,8 @@ that decide it are read instead of built.
 from __future__ import annotations
 
 import re
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -34,6 +36,49 @@ def entry(text: str, key: str) -> str:
     if not found:
         raise AssertionError(f"no {key} line")
     return found.group(1)
+
+
+def version_built_at(*tags_and_commits: str) -> str:
+    """The version `pkgver()` gives a checkout whose history is the given steps.
+
+    A step is `commit` or a tag name, which tags the commit before it.
+    """
+    with tempfile.TemporaryDirectory() as temporary:
+        source = Path(temporary) / "omaweb"
+        source.mkdir()
+
+        def git(*arguments: str) -> None:
+            subprocess.run(
+                ("git", "-C", str(source), "-c", "user.name=t", "-c", "user.email=t@t", *arguments),
+                check=True,
+                capture_output=True,
+            )
+
+        git("init", "-q")
+        for step in tags_and_commits:
+            if step == "commit":
+                git("commit", "-q", "--allow-empty", "-m", "step")
+            else:
+                git("tag", step)
+        done = subprocess.run(
+            ("bash", "-c", 'source "$1"; srcdir="$2"; cd "$2"; pkgver', "pkgver", "PKGBUILD", temporary),
+            cwd=ROOT / "packaging" / "ladybird",
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return done.stdout.strip()
+
+
+class LadybirdVersion(unittest.TestCase):
+    def test_a_build_on_a_release_tag_is_that_release(self):
+        # The browser release `v0.25.0` and the Ladybird release `ladybird-v0.25.0` are one
+        # commit, and its packages carry the release's own version.
+        self.assertEqual(version_built_at("commit", "v0.24.1", "commit", "v0.25.0"), "0.25.0")
+
+    def test_a_build_past_a_tag_names_the_commit(self):
+        version = version_built_at("commit", "v0.25.0", "commit", "commit")
+        self.assertRegex(version, r"^0\.25\.0\.r2\.g[0-9a-f]+$")
 
 
 class LadybirdPackaging(unittest.TestCase):
