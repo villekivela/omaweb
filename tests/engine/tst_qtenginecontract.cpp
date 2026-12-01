@@ -4114,6 +4114,31 @@ void QtEngineContractTest::qtStartsEachDocumentDarkenedAfterAPageLeftAlone()
     QVERIFY(!shown.adapter->property("pageOwnGroundDark").toBool());
 }
 
+namespace {
+
+// A link to a page on another site across the window's lower half, where
+// followTheLink clicks.
+QByteArray linkAcrossTheWindowTo(const char *host, const char *path)
+{
+    return "<a id=go style=\"position:absolute;left:0;top:300px;width:200px;"
+           "height:100px\">elsewhere</a><script>go.href = 'http://"
+        + QByteArray(host) + ":' + location.port + '" + path + "';</script>";
+}
+
+// A click, as a reader follows a search result: a navigation without one
+// leaves an entry Back skips.
+void followTheLink(QQuickWindow &window)
+{
+    QTest::mouseClick(&window, Qt::LeftButton, {}, QPoint(100, 350));
+}
+
+bool stepThroughHistory(QObject *adapter, const char *method)
+{
+    return QMetaObject::invokeMethod(adapter, method);
+}
+
+} // namespace
+
 // A page with a dark theme of its own is left as written when Back or Forward
 // returns to it from a darkened page, as a reload leaves it, and the darkened
 // page is darkened again (#985). The pages are on two sites and followed by a
@@ -4124,21 +4149,15 @@ void QtEngineContractTest::qtStartsEachDocumentDarkenedAfterAPageLeftAlone()
 // lands on.
 void QtEngineContractTest::qtKeepsAPagesOwnDarkThemeAfterBackAndForward()
 {
-    // Each page links to the other site across the window's lower half.
-    const auto linkTo = [](const char *host, const char *path) {
-        return "<a id=go style=\"position:absolute;left:0;top:300px;width:200px;"
-               "height:100px\">elsewhere</a><script>go.href = 'http://"
-            + QByteArray(host) + ":' + location.port + '" + path + "';</script>";
-    };
     SiteServer server({
         {"/own",
             SiteServer::html("<!doctype html><style>body{margin:0;background:#f5f5f5}"
                              "@media (prefers-color-scheme: dark){body{background:#334455}}"
                              "</style>"
-                + brightBlock + linkTo("localhost", "/light"))},
+                + brightBlock + linkAcrossTheWindowTo("localhost", "/light"))},
         {"/light",
             SiteServer::html("<!doctype html><body style=\"margin:0;background:#fff\">"
-                + linkTo("127.0.0.1", "/own"))},
+                + linkAcrossTheWindowTo("127.0.0.1", "/own"))},
         {"/route", SiteServer::html("<!doctype html>")},
     });
     QVERIFY(server.listen(QHostAddress::LocalHost));
@@ -4180,11 +4199,9 @@ void QtEngineContractTest::qtKeepsAPagesOwnDarkThemeAfterBackAndForward()
     const auto darkened = [&] {
         return isDark(ground()) && !shown.adapter->property("pageOwnGroundDark").toBool();
     };
-    const auto follow
-        = [&shown] { QTest::mouseClick(&shown.window, Qt::LeftButton, {}, QPoint(100, 350)); };
-    const auto step = [&shown](const char *method) {
-        return QMetaObject::invokeMethod(shown.adapter.get(), method);
-    };
+    const auto follow = [&shown] { followTheLink(shown.window); };
+    const auto step
+        = [&shown](const char *method) { return stepThroughHistory(shown.adapter.get(), method); };
     QVERIFY2(settlesOn("/own", leftAsWritten), qPrintable(ground().name()));
     follow();
     QVERIFY2(settlesOn("/light", darkened), qPrintable(ground().name()));
@@ -4204,19 +4221,14 @@ void QtEngineContractTest::qtKeepsAPagesOwnDarkThemeAfterBackAndForward()
 // Every document the view shows runs the view's scripts, in both worlds and
 // at each injection point, as a reload gives them: one a link opens on another
 // site, and one Back or Forward returns to across sites (#988). Such a
-// document is the first in a renderer process of its own, and the engine gave
-// the view's scripts to that process only once the document had been made.
+// document is made in a main frame of its own while the frame it replaces is
+// still there, by default in the same renderer process, and an engine before
+// 6.140.0-4 dropped the view's scripts from that process as the old frame went.
 void QtEngineContractTest::qtRunsTheViewsScriptsAfterACrossSiteNavigation()
 {
-    // Each page links to the other site across the window's lower half.
-    const auto linkTo = [](const char *host, const char *path) {
-        return "<!doctype html><a id=go style=\"position:absolute;left:0;top:300px;"
-               "width:200px;height:100px\">elsewhere</a><script>go.href = 'http://"
-            + QByteArray(host) + ":' + location.port + '" + path + "';</script>";
-    };
     SiteServer server({
-        {"/one", SiteServer::html(linkTo("localhost", "/two"))},
-        {"/two", SiteServer::html(linkTo("127.0.0.1", "/one"))},
+        {"/one", SiteServer::html("<!doctype html>" + linkAcrossTheWindowTo("localhost", "/two"))},
+        {"/two", SiteServer::html("<!doctype html>" + linkAcrossTheWindowTo("127.0.0.1", "/one"))},
     });
     QVERIFY(server.listen(QHostAddress::LocalHost));
     ViewInWindow shown;
@@ -4246,7 +4258,7 @@ void QtEngineContractTest::qtRunsTheViewsScriptsAfterACrossSiteNavigation()
                                    "typeof globalThis.__omawebScrollReport,"
                                    "typeof globalThis.__omawebContentEditableEdited,"
                                    "typeof globalThis.__omawebWatchGround].join(' ')")),
-                Q_ARG(quint32, 1));
+                Q_ARG(quint32, QWebEngineScript::ApplicationWorld));
             QMetaObject::invokeMethod(shown.webView, "runJavaScript",
                 Q_ARG(QString,
                     QStringLiteral("document.title = '%1 ' + location.pathname + ' '"
@@ -4266,11 +4278,9 @@ void QtEngineContractTest::qtRunsTheViewsScriptsAfterACrossSiteNavigation()
         return QStringLiteral("never read at %1: %2").arg(QString::fromLatin1(path), last);
     };
     const QString all = QStringLiteral("function object function boolean function wrapped");
-    const auto follow
-        = [&shown] { QTest::mouseClick(&shown.window, Qt::LeftButton, {}, QPoint(100, 350)); };
-    const auto step = [&shown](const char *method) {
-        return QMetaObject::invokeMethod(shown.adapter.get(), method);
-    };
+    const auto follow = [&shown] { followTheLink(shown.window); };
+    const auto step
+        = [&shown](const char *method) { return stepThroughHistory(shown.adapter.get(), method); };
     QCOMPARE(scripted("/one"), all);
     follow();
     QCOMPARE(scripted("/two"), all);
