@@ -136,6 +136,8 @@ void TranslationsTests::theLadybirdBuildStageHasAFinnishText()
     const auto text = QCoreApplication::translate("BuildStage", source.toUtf8().constData());
     QVERIFY(text != source);
     QVERIFY(text.startsWith(QStringLiteral("Kokeellinen.")));
+    // The approved wording: Spaces are Tilat, capitalised as the product term.
+    QVERIFY(text.contains(QStringLiteral("kaikki Tilat jakavat yhden profiilin")));
     delete translator;
 }
 

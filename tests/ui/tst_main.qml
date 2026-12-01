@@ -26557,6 +26557,32 @@ TestCase {
         compare(omaweb, [true, false]);
     }
 
+    // A build whose launcher is not offered as the browser for links says so
+    // through the shell's `defaultBrowserOffered`, and About then offers nothing.
+    function test_aboutOffersNoDefaultBrowserWhereTheBuildDoesNotOfferOne() {
+        window.requestSettings();
+        const settings = findChild(window.contentItem, "settingsSurface");
+        settings.section = settings.sections.indexOf("about");
+        const state = findChild(settings, "defaultBrowserState");
+        const button = findChild(settings, "makeDefaultBrowserButton");
+        DefaultBrowser.available = true;
+        DefaultBrowser.known = true;
+        DefaultBrowser.isDefault = false;
+        tryCompare(button, "visible", true);
+
+        buildStageProbe.offerDefaultBrowser(false);
+        tryCompare(button, "visible", false);
+        tryCompare(state, "visible", false);
+
+        buildStageProbe.offerDefaultBrowser(true);
+        tryCompare(button, "visible", true);
+        tryCompare(state, "visible", true);
+
+        DefaultBrowser.available = false;
+        DefaultBrowser.known = false;
+        window.settingsOpen = false;
+    }
+
     function test_theFooterMarksAReleaseTheReaderHasNotSeen() {
         const outline = findChild(window.contentItem, "sidebar");
         const mark = findChild(outline, "releaseMark");

@@ -2373,6 +2373,8 @@ ApplicationWindow {
     }
 
     // settings.json, where this window has one: the lab runs without it.
+    readonly property bool readerDefaultBrowserOffered: typeof defaultBrowserOffered === "boolean"
+                                                        ? defaultBrowserOffered : true
     readonly property string readerBuildStage: typeof buildStage === "string" ? buildStage : ""
     readonly property var readerSettings: typeof settingsFile !== "undefined" ? settingsFile : null
     // The browser theme, where this window has one: the tests run without it.
@@ -5566,6 +5568,7 @@ ApplicationWindow {
                             }
                             releaseWatch: window.releases
                             buildStage: window.readerBuildStage
+                            defaultBrowserOffered: window.readerDefaultBrowserOffered
                             globalPrivacyControl: window.privacyControl
                             httpsOnly: window.httpsOnlyPolicy
                             pageDarkening: window.pageDarkeningSetting

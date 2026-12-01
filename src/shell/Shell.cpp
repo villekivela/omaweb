@@ -593,6 +593,8 @@ std::unique_ptr<Shell> Shell::start(
         config.buildStage.isEmpty()
             ? QString()
             : QCoreApplication::translate("BuildStage", config.buildStage.toUtf8().constData()));
+    context->setContextProperty(
+        QStringLiteral("defaultBrowserOffered"), config.offersDefaultBrowser);
     context->setContextProperty(QStringLiteral("browser"), &browser);
     context->setContextProperty(QStringLiteral("agentControl"), &agentControl);
     context->setContextProperty(QStringLiteral("agentActivity"), s.agentActivity.get());

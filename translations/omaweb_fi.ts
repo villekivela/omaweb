@@ -450,7 +450,7 @@
     <name>BuildStage</name>
     <message>
         <source>Experimental. This build runs pages on Ladybird, which is still in development. Content blocking, find in page, zoom, printing and Private windows are not available yet, and all Spaces share one profile.</source>
-        <translation>Kokeellinen. Tämä versio näyttää sivut Ladybirdillä, joka on vielä kehitysvaiheessa. Sisällön esto, etsiminen sivulta, zoomaus, tulostus ja yksityiset ikkunat eivät ole vielä käytettävissä, ja kaikki tilat jakavat yhden profiilin.</translation>
+        <translation>Kokeellinen. Tämä versio näyttää sivut Ladybirdillä, joka on vielä kehitysvaiheessa. Sisällön esto, etsiminen sivulta, zoomaus, tulostus ja yksityiset ikkunat eivät ole vielä käytettävissä, ja kaikki Tilat jakavat yhden profiilin.</translation>
     </message>
 </context>
 <context>

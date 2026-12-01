@@ -67,6 +67,9 @@ struct ShellConfiguration {
     // lacks things the reader would expect, as the English source of a message
     // in the `BuildStage` context. Empty keeps the caption.
     QString buildStage;
+    // Whether About offers to make this browser the one that opens links. A
+    // build whose launcher entry is not a handler for them offers nothing.
+    bool offersDefaultBrowser = true;
     DiagnosticOverrides diagnosticOverrides;
     QStringList arguments;
     // What runs the event loop, where the engine owns it. Empty runs the

@@ -223,6 +223,10 @@ public:
     {
         m_context->setContextProperty(QStringLiteral("buildStage"), text);
     }
+    Q_INVOKABLE void offerDefaultBrowser(bool offered)
+    {
+        m_context->setContextProperty(QStringLiteral("defaultBrowserOffered"), offered);
+    }
 
 private:
     QQmlContext *m_context;

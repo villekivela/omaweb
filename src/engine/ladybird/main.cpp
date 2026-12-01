@@ -74,6 +74,8 @@ int main(int argc, char **argv)
     };
     // Ladybird's Hub owns one profile, so a Private window has none to use yet.
     configuration.privateWindowsAvailable = false;
+    // Its launcher entry is not a handler for links; the Qt browser is.
+    configuration.offersDefaultBrowser = false;
     // Marked for translation here and translated by the shell once the
     // catalogue is installed.
     configuration.buildStage = QString::fromUtf8(QT_TRANSLATE_NOOP("BuildStage",

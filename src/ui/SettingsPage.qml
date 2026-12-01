@@ -128,6 +128,8 @@ Rectangle {
     // What About says of this build in place of the Alpha caption, when its
     // engine lacks things the reader would expect.
     property string buildStage: ""
+    // Whether About offers to make this build the default browser.
+    property bool defaultBrowserOffered: true
     property var globalPrivacyControl: null
     // HTTPS-only mode's switch, browser-wide like the one above.
     property var httpsOnly: null
@@ -4707,14 +4709,15 @@ Rectangle {
                     }
 
                     SectionLabel {
-                        visible: DefaultBrowser.available
+                        visible: root.defaultBrowserOffered && DefaultBrowser.available
                         colors: root.colors
                         text: qsTr("default browser")
                     }
 
                     Text {
                         objectName: "defaultBrowserState"
-                        visible: DefaultBrowser.available && DefaultBrowser.known
+                        visible: root.defaultBrowserOffered && DefaultBrowser.available
+                                 && DefaultBrowser.known
                         width: pane.width
                         text: DefaultBrowser.isDefault ? qsTr(
                                                              "Omaweb opens links from other applications.") :
@@ -4727,8 +4730,8 @@ Rectangle {
 
                     ActionButton {
                         objectName: "makeDefaultBrowserButton"
-                        visible: DefaultBrowser.available && DefaultBrowser.known &&
-                                 !DefaultBrowser.isDefault
+                        visible: root.defaultBrowserOffered && DefaultBrowser.available
+                                 && DefaultBrowser.known && !DefaultBrowser.isDefault
                         colors: root.colors
                         label: qsTr("Make Omaweb the default")
                         accessibleName: qsTr("Make Omaweb the default browser")
