@@ -24,6 +24,10 @@ pkgdesc="Omaweb on the Ladybird engine (experimental)"
 arch=('x86_64')
 url="https://github.com/villekivela/omaweb"
 license=('MPL-2.0')
+# Ladybird builds its dependencies with flags of its own, and makepkg's LTO
+# breaks their link (harfbuzz loses the C++ runtime). Its debug package would
+# be gigabytes beside the two the release publishes.
+options=('!lto' '!debug')
 makedepends=(
     'cmake' 'ninja' 'clang' 'rust' 'python' 'git' 'nasm' 'autoconf-archive' 'ccache' 'curl'
     'ffmpeg' 'unzip' 'zip' 'tar' 'pkgconf' 'glslang' 'vulkan-icd-loader' 'libglvnd' 'libpulse'
@@ -68,7 +72,11 @@ build() {
     # Every target, the bridge among them, because Ladybird's install step
     # installs every library it defines. Its tests are built with them, and
     # need `ffmpeg`'s headers.
-    BUILD_PRESET=Release ./Meta/ladybird.py build
+    # Without makepkg's compiler flags, which vcpkg would otherwise pass to
+    # every dependency: `-fexceptions` in a library Ladybird builds without
+    # exceptions leaves it linking against a C++ runtime it does not link.
+    env -u CFLAGS -u CXXFLAGS -u LDFLAGS -u RUSTFLAGS \
+        BUILD_PRESET=Release ./Meta/ladybird.py build
 
     cd "$srcdir/$_pkgname"
     scripts/bootstrap_content_blocker.sh
