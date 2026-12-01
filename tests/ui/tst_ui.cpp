@@ -208,6 +208,26 @@ private:
     int m_refreshes = 0;
 };
 
+// What the shell's `buildStage` context property says, which a test sets the way
+// an engine's build would have: through the property Main.qml reads, so the
+// text reaches About by the path a build's does.
+class BuildStageProbe final : public QObject {
+    Q_OBJECT
+
+public:
+    explicit BuildStageProbe(QQmlContext *context)
+        : m_context(context)
+    {
+    }
+    Q_INVOKABLE void show(const QString &text)
+    {
+        m_context->setContextProperty(QStringLiteral("buildStage"), text);
+    }
+
+private:
+    QQmlContext *m_context;
+};
+
 // The desktop's reduced-motion preference, which a test sets for itself rather
 // than asking whatever desktop runs the suite.
 class SystemMotionProbe final : public QObject {
@@ -937,6 +957,10 @@ public slots:
             QStringLiteral("engineCookiePolicy"), QVariant::fromValue<QObject *>(nullptr));
         engine->rootContext()->setContextProperty(
             QStringLiteral("engineHeldDownloads"), QVariant::fromValue<QObject *>(nullptr));
+        engine->rootContext()->setContextProperty(QStringLiteral("buildStage"), QString());
+        m_buildStageProbe = std::make_unique<BuildStageProbe>(engine->rootContext());
+        engine->rootContext()->setContextProperty(
+            QStringLiteral("buildStageProbe"), m_buildStageProbe.get());
         engine->rootContext()->setContextProperty(QStringLiteral("theme"), m_theme.get());
         engine->rootContext()->setContextProperty(QStringLiteral("imageProbe"), m_imageProbe.get());
         engine->rootContext()->setContextProperty(QStringLiteral("cursorProbe"), &m_cursorProbe);
@@ -1082,6 +1106,7 @@ private:
     DesktopProbe m_desktopProbe;
     WindowFocusProbe m_windowFocusProbe;
     ReleaseWatchProbe m_releaseWatch;
+    std::unique_ptr<BuildStageProbe> m_buildStageProbe;
     std::unique_ptr<QTemporaryDir> m_dataRoot;
     SuggestServerProbe m_suggestServer;
     std::unique_ptr<omaweb::EngineSuggestions> m_engineSuggestions;

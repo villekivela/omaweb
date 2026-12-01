@@ -28,7 +28,6 @@
 #include "Shell.h"
 #include "StartupPhases.h"
 #include "TouchpadHold.h"
-#include "WindowChrome.h"
 #ifdef OMAWEB_KEY_EVENT_LOG
 #include "KeyEventLog.h"
 #endif
@@ -49,43 +48,16 @@
 int main(int argc, char *argv[])
 {
     omaweb::markStartupPhase("main");
+    if (const auto answered = omaweb::answerWithoutBrowser(argc, argv,
+            omaweb::versionReport(QStringLiteral(OMAWEB_VERSION),
+                QString::fromLatin1(qWebEngineVersion()),
+                QString::fromLatin1(qWebEngineChromiumVersion())),
+            QStringLiteral(OMAWEB_VERSION))) {
+        return *answered;
+    }
     QStringList arguments;
     for (int index = 0; index < argc; ++index) {
         arguments.append(QString::fromLocal8Bit(argv[index]));
-    }
-    // First, and before anything that can refuse to start or hand over to a
-    // browser already running. A build has to be able to say what it is
-    // exactly when it will not run, because that refusal is what a bug report
-    // is about, and asking a running browser would answer for that one instead.
-    if (omaweb::readVersionRequest(arguments)) {
-        const auto report = omaweb::versionReport(QStringLiteral(OMAWEB_VERSION),
-            QString::fromLatin1(qWebEngineVersion()),
-            QString::fromLatin1(qWebEngineChromiumVersion()));
-        std::fprintf(stdout, "%s\n", qPrintable(report));
-        return 0;
-    }
-    // Help is answered before anything is built or opened: it must never
-    // start a browser on the reader's profile.
-    if (omaweb::isAgentHelpCommand(arguments)) {
-        return omaweb::printAgentHelp(arguments);
-    }
-    // An Agent verb is a client of the browser already running, so it starts
-    // nothing of its own: no engine, no desktop claim, no session. The MCP
-    // server is one too, and starts a browser as a separate process.
-    if (omaweb::isAgentMcpCommand(arguments)) {
-        QCoreApplication client(argc, argv);
-        QCoreApplication::setApplicationVersion(QStringLiteral(OMAWEB_VERSION));
-        return omaweb::runAgentMcp(arguments, omaweb::agentSocketPath(),
-            [] { return omaweb::startAgentBrowser(QCoreApplication::applicationFilePath()); });
-    }
-    if (omaweb::isAgentCommand(arguments)) {
-        QCoreApplication client(argc, argv);
-        QCoreApplication::setApplicationVersion(QStringLiteral(OMAWEB_VERSION));
-        return omaweb::runAgentCommand(arguments, omaweb::agentSocketPath());
-    }
-    if (const auto option = omaweb::misplacedAgentOption(arguments); !option.isEmpty()) {
-        std::fprintf(stderr, "%s\n", qPrintable(omaweb::misplacedAgentOptionMessage(option)));
-        return 2;
     }
     if (qEnvironmentVariableIsSet("QTWEBENGINE_DISABLE_SANDBOX")) {
         qCritical("Omaweb refuses to start with QTWEBENGINE_DISABLE_SANDBOX set. There is no "
@@ -174,6 +146,7 @@ int main(int argc, char *argv[])
     configuration.version = QStringLiteral(OMAWEB_VERSION);
     configuration.versionDerived = OMAWEB_VERSION_DERIVED;
     configuration.translationsDirectory = QStringLiteral(OMAWEB_TRANSLATIONS_DIRECTORY);
+    configuration.translationsFromExecutable = QStringLiteral(OMAWEB_TRANSLATIONS_FROM_BROWSER);
     configuration.themePath = QStringLiteral(OMAWEB_THEME_PATH);
     configuration.defaultKeybindingsPath = QStringLiteral(OMAWEB_DEFAULT_KEYBINDINGS_PATH);
     configuration.keyboardNavigationScriptPath

@@ -72,7 +72,8 @@ function(omaweb_add_ladybird_browser)
     omaweb_configure_qml(omaweb-ladybird "src/engine/ladybird/EngineView.qml"
         "src/engine/ladybird/EngineProfile.qml" "Omaweb.Engine.Ladybird")
     target_compile_definitions(omaweb-ladybird PRIVATE
-        OMAWEB_LADYBIRD_REVISION="${omaweb_ladybird_revision}")
+        OMAWEB_LADYBIRD_REVISION="${omaweb_ladybird_revision}"
+        OMAWEB_TRANSLATIONS_FROM_BROWSER="${omaweb_ladybird_translations_from_browser}")
     omaweb_strict_target(omaweb-ladybird)
 
     # Into the engine's own tree, beside the Hub and WebContent it starts from

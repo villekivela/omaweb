@@ -57,8 +57,10 @@ struct BrowserThemePaths {
     // The palette Omaweb renders for a picked theme, in its own state.
     QString rendered;
 
-    static BrowserThemePaths fromEnvironment(
-        const QString &dataRoot, const QString &shippedTemplate);
+    // `name` is what Omaweb's template in the reader's Omarchy configuration
+    // is called, so each browser installs and reads its own.
+    static BrowserThemePaths fromEnvironment(const QString &dataRoot,
+        const QString &shippedTemplate, const QString &name = QStringLiteral("omaweb"));
 };
 
 // The browser theme (GLOSSARY.md): the desktop's, or an installed Omarchy

@@ -52,9 +52,10 @@ bool writeReaderFile(const QString &path, const QByteArray &contents)
             | QFileDevice::ReadOther);
 }
 
-OmarchyThemePaths OmarchyThemePaths::fromEnvironment()
+OmarchyThemePaths OmarchyThemePaths::fromEnvironment(const QString &name)
 {
     OmarchyThemePaths paths;
+    paths.name = name;
     paths.configuration
         = QDir(directoryFromEnvironment("XDG_CONFIG_HOME", QStringLiteral(".config")))
               .filePath(QStringLiteral("omarchy"));
@@ -65,12 +66,12 @@ OmarchyThemePaths OmarchyThemePaths::fromEnvironment()
 
 QString OmarchyThemePaths::userTemplate() const
 {
-    return QDir(configuration).filePath(QStringLiteral("themed/omaweb.json.tpl"));
+    return QDir(configuration).filePath(QStringLiteral("themed/%1.json.tpl").arg(name));
 }
 
 QString OmarchyThemePaths::renderedTheme() const
 {
-    return QDir(state).filePath(QStringLiteral("current/theme/omaweb.json"));
+    return QDir(state).filePath(QStringLiteral("current/theme/%1.json").arg(name));
 }
 
 void renderActiveOmarchyTheme()

@@ -155,9 +155,9 @@ OmarchyColours readOmarchyColours(const QString &coloursFile)
 }
 
 BrowserThemePaths BrowserThemePaths::fromEnvironment(
-    const QString &dataRoot, const QString &shippedTemplate)
+    const QString &dataRoot, const QString &shippedTemplate, const QString &name)
 {
-    const auto omarchy = OmarchyThemePaths::fromEnvironment();
+    const auto omarchy = OmarchyThemePaths::fromEnvironment(name);
     // Where `omarchy` keeps itself, which its scripts read from this
     // variable and which the package installs here.
     auto omarchyPath = qEnvironmentVariable("OMARCHY_PATH");

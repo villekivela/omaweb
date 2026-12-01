@@ -1,3 +1,4 @@
+#include "EngineVariant.h"
 #include "RunningBrowser.h"
 #include "WindowActivation.h"
 
@@ -17,6 +18,7 @@
 #include <chrono>
 #include <optional>
 
+using omaweb::EngineVariant;
 using omaweb::RunningBrowser;
 using HandOver = omaweb::RunningBrowser::HandOver;
 
@@ -233,8 +235,8 @@ void RunningBrowserTest::handsOverTheLaunchersActivationToken()
 // name and hands its links to no one.
 void RunningBrowserTest::aLadybirdBrowserDoesNotAnswerForTheQtOne()
 {
-    RunningBrowser ladybird(
-        {QStringLiteral("dev.omaweb.ladybird"), QStringLiteral("/dev/omaweb/ladybird")});
+    RunningBrowser ladybird({EngineVariant::busName(EngineVariant::Ladybird),
+        EngineVariant::busObjectPath(EngineVariant::Ladybird)});
 
     QVERIFY(ladybird.isPrimary());
     QCOMPARE(ladybird.handOver(QUrl(QStringLiteral("https://example.org/"))), HandOver::NoBrowser);

@@ -17386,18 +17386,22 @@ TestCase {
     // are running, in place of the Alpha caption, and names what it lacks.
     function test_settingsAboutStatesTheBuildStage() {
         window.requestSettings();
-        const surface = findChild(window.contentItem, "settingsSurface");
         railSection("about").Accessible.pressAction();
         const stage = findChild(window.contentItem, "aboutStage");
         verify(stage !== null);
         verify(stage.text.indexOf("Alpha.") === 0);
 
-        surface.buildStage
-                = "Experimental. This build runs pages on Ladybird, which is still in development. Content blocking, find in page, zoom, printing and Private windows are not available yet, and all Spaces share one profile.";
-        compare(stage.text, surface.buildStage);
+        // The text arrives as the shell's `buildStage` context property, and
+        // goes through Main.qml to the page.
+        const text
+              = "Experimental. This build runs pages on Ladybird, which is still in development. Content blocking, find in page, zoom, printing and Private windows are not available yet, and all Spaces share one profile.";
+        buildStageProbe.show(text);
+        tryCompare(stage, "text", text);
 
-        surface.buildStage = "";
-        verify(stage.text.indexOf("Alpha.") === 0);
+        buildStageProbe.show("");
+        tryVerify(function () {
+            return stage.text.indexOf("Alpha.") === 0;
+        });
         findChild(window.contentItem, "settingsSection0").Accessible.pressAction();
         findChild(window.contentItem, "closeSettingsButton").clicked();
     }

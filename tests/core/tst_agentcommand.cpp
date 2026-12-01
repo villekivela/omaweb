@@ -1,3 +1,4 @@
+#include "AgentClient.h"
 #include "AgentCommand.h"
 #include "DiagnosticOverrides.h"
 
@@ -30,6 +31,8 @@ private slots:
     void refusesAnAgentOptionThatLeadsNoVerb_data();
     void refusesAnAgentOptionThatLeadsNoVerb();
     void leavesTheBrowsersOwnArgumentsAlone();
+    void answersWhatNeedsNoBrowserBeforeOneStarts_data();
+    void answersWhatNeedsNoBrowserBeforeOneStarts();
     void readsThePickerAsATabsRequestForEverySpace();
     void refusesAMalformedCommand_data();
     void refusesAMalformedCommand();
@@ -1016,6 +1019,49 @@ void AgentCommandTest::saysWhenHelpIsAskedOfNoVerb()
         {QStringLiteral("omaweb"), QStringLiteral("help"), QStringLiteral("frobnicate")});
     QCOMPARE(help.status, 2);
     QVERIFY(help.text.contains(QStringLiteral("frobnicate")));
+}
+
+void AgentCommandTest::answersWhatNeedsNoBrowserBeforeOneStarts_data()
+{
+    QTest::addColumn<QStringList>("commandLine");
+    QTest::addColumn<bool>("answered");
+    QTest::addColumn<int>("code");
+
+    // Version, help and a verb are answered where they are asked. Nothing is
+    // listening on the socket, so the verb fails rather than starting a browser.
+    QTest::newRow("version") << QStringList {"omaweb", "--version"} << true << 0;
+    QTest::newRow("help") << QStringList {"omaweb", "help"} << true << 0;
+    QTest::newRow("a verb with no browser") << QStringList {"omaweb", "tabs"} << true << 3;
+    QTest::newRow("an Agent option with no verb") << QStringList {"omaweb", "--json"} << true << 2;
+    QTest::newRow("an address") << QStringList {"omaweb", "https://example.com/"} << false << 0;
+    QTest::newRow("no arguments") << QStringList {"omaweb"} << false << 0;
+}
+
+void AgentCommandTest::answersWhatNeedsNoBrowserBeforeOneStarts()
+{
+    QFETCH(QStringList, commandLine);
+    QFETCH(bool, answered);
+    QFETCH(int, code);
+
+    qputenv("OMAWEB_CONTROL_SOCKET",
+        QDir::temp().filePath(QStringLiteral("omaweb-no-such.sock")).toLocal8Bit());
+    std::vector<QByteArray> storage;
+    std::vector<char *> argv;
+    for (const auto &argument : commandLine) {
+        storage.push_back(argument.toLocal8Bit());
+    }
+    for (auto &argument : storage) {
+        argv.push_back(argument.data());
+    }
+    argv.push_back(nullptr);
+    int argc = static_cast<int>(commandLine.size());
+
+    const auto result = omaweb::answerWithoutBrowser(
+        argc, argv.data(), QStringLiteral("Omaweb 0\nEngine"), QStringLiteral("0"));
+    QCOMPARE(result.has_value(), answered);
+    if (answered) {
+        QCOMPARE(*result, code);
+    }
 }
 
 QTEST_GUILESS_MAIN(AgentCommandTest)

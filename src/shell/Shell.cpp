@@ -63,7 +63,6 @@
 #include "TelemetrySampler.h"
 #include "ThemeController.h"
 #include "Translations.h"
-#include "TouchpadHold.h"
 #include "WebRtcPolicy.h"
 #include "WindowActivation.h"
 #include "WindowAppId.h"
@@ -158,7 +157,6 @@ public:
     std::unique_ptr<ProblemReporter> problemReporter;
     std::unique_ptr<ReleaseWatch> releaseWatch;
     std::unique_ptr<TelemetrySampler> telemetry;
-    std::unique_ptr<TouchpadHold> touchpadHold;
     std::unique_ptr<QQmlApplicationEngine> qml;
     std::unique_ptr<KitTheme> kitTheme;
     QQuickWindow *mainWindow = nullptr;
@@ -177,7 +175,9 @@ public:
     {
         QString desktopTheme;
 #if defined(Q_OS_LINUX)
-        desktopTheme = OmarchyThemePaths::fromEnvironment().renderedTheme();
+        desktopTheme = OmarchyThemePaths::fromEnvironment(
+            EngineVariant::desktopFileName(configuration.variant))
+                           .renderedTheme();
 #endif
         return paletteSources(qEnvironmentVariable("OMAWEB_THEME_FILE"), readerThemePath(),
             browserTheme->renderedPath(), desktopTheme, configuration.themePath);
@@ -258,7 +258,8 @@ std::unique_ptr<Shell> Shell::start(
     // Before anything claims a name or a path that the two browsers could share.
     EngineVariant::setCurrent(config.variant);
     omaweb::installWindowChrome(&application);
-    const auto catalogueDirectories = omaweb::catalogueDirectories(config.translationsDirectory);
+    const auto catalogueDirectories = omaweb::catalogueDirectories(
+        config.translationsDirectory, config.translationsFromExecutable);
     const auto localeChoice = omaweb::localeChoice();
     omaweb::installCatalogue(&application, localeChoice.locale, catalogueDirectories);
     s.localeReport = std::make_unique<LocaleReport>(
@@ -412,7 +413,9 @@ std::unique_ptr<Shell> Shell::start(
 #if defined(Q_OS_LINUX)
     // Omarchy is the desktop Omaweb is built for, so following its theme is
     // the default rather than a template the reader has to install by hand.
-    omaweb::followOmarchyTheme(OmarchyThemePaths::fromEnvironment(), config.omarchyTemplatePath);
+    omaweb::followOmarchyTheme(
+        OmarchyThemePaths::fromEnvironment(EngineVariant::desktopFileName(config.variant)),
+        config.omarchyTemplatePath);
 #endif
     // The reader's settings file as Settings shows it: where it is and what
     // went wrong reading it. The browser theme is read from it before the
@@ -423,7 +426,8 @@ std::unique_ptr<Shell> Shell::start(
     // reader picked another (ADR 0066). A pick is rendered before the theme
     // controller first reads, so the first frame is drawn in it.
     s.browserTheme = std::make_unique<BrowserTheme>(
-        BrowserThemePaths::fromEnvironment(dataRoot(), config.omarchyTemplatePath),
+        BrowserThemePaths::fromEnvironment(
+            dataRoot(), config.omarchyTemplatePath, EngineVariant::desktopFileName(config.variant)),
         omaweb::readOmarchyColours, s.readerThemePath(), qEnvironmentVariable("OMAWEB_THEME_FILE"));
     auto *browserTheme = s.browserTheme.get();
     const auto followBrowserTheme = [browserTheme, settingsFile] {
@@ -576,8 +580,6 @@ std::unique_ptr<Shell> Shell::start(
     omaweb::registerSavedDownload();
     omaweb::registerInputMethodReport(s.inputMethod.get());
     omaweb::registerLocaleReport(s.localeReport.get());
-    // Fingers resting on the touchpad stop a page's glide, as in GTK 4 (#808).
-    s.touchpadHold = std::make_unique<TouchpadHold>();
     omaweb::registerWindowExposure();
     omaweb::registerPageSnapshot();
     omaweb::registerWindowAppId();
@@ -587,7 +589,10 @@ std::unique_ptr<Shell> Shell::start(
     omaweb::quickshell::installShim(engine);
     omaweb::installStoredFavicons(engine);
     auto *context = engine.rootContext();
-    context->setContextProperty(QStringLiteral("buildStage"), config.buildStage);
+    context->setContextProperty(QStringLiteral("buildStage"),
+        config.buildStage.isEmpty()
+            ? QString()
+            : QCoreApplication::translate("BuildStage", config.buildStage.toUtf8().constData()));
     context->setContextProperty(QStringLiteral("browser"), &browser);
     context->setContextProperty(QStringLiteral("agentControl"), &agentControl);
     context->setContextProperty(QStringLiteral("agentActivity"), s.agentActivity.get());
@@ -732,7 +737,13 @@ int Shell::exec()
         QTimer::singleShot(0, s.application, &QCoreApplication::quit);
     }
 
-    return s.configuration.execute ? s.configuration.execute() : s.application->exec();
+    const auto code = s.configuration.execute ? s.configuration.execute() : s.application->exec();
+    // The engine's windows hold its profiles, and what the caller built after
+    // `start()` (an engine's blocker, fonts, windows) goes first when the
+    // caller returns. The QML engine goes before any of it, as it did when the
+    // caller owned it.
+    s.qml.reset();
+    return code;
 }
 
 } // namespace omaweb

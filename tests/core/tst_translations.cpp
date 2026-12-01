@@ -51,7 +51,10 @@ private slots:
     void theRegionlessCatalogueAnswersARegionalLocale();
     void theFirstDirectoryWithACatalogueWins();
     void aLocaleWithoutACatalogueInstallsNothing();
+    void theLadybirdBuildStageHasAFinnishText();
     void theInstalledDirectoryComesBeforeTheBuildTree();
+    void eachInstalledBrowserFindsTheCataloguesItsPackageInstalls_data();
+    void eachInstalledBrowserFindsTheCataloguesItsPackageInstalls();
     void theVariableThatChoseTheLocaleIsNamed();
     void aLocaleFromNoVariableNamesNone();
     void aLocaleIsTitledInItsOwnLanguageWithItsCode();
@@ -116,6 +119,26 @@ void TranslationsTests::aCodesetAndRegionAreAcceptedInTheLocaleName()
     QCOMPARE(locale.territory(), QLocale::Finland);
 }
 
+void TranslationsTests::theLadybirdBuildStageHasAFinnishText()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QVERIFY(provide(directory));
+    const auto *translator = omaweb::installCatalogue(
+        QCoreApplication::instance(), QLocale(QStringLiteral("fi_FI")), {directory.path()});
+    QVERIFY(translator != nullptr);
+    // The source text is the one the Ladybird build passes, in the context
+    // the shell translates it in.
+    const auto source = QStringLiteral(
+        "Experimental. This build runs pages on Ladybird, which is still in development. "
+        "Content blocking, find in page, zoom, printing and Private windows are not available "
+        "yet, and all Spaces share one profile.");
+    const auto text = QCoreApplication::translate("BuildStage", source.toUtf8().constData());
+    QVERIFY(text != source);
+    QVERIFY(text.startsWith(QStringLiteral("Kokeellinen.")));
+    delete translator;
+}
+
 void TranslationsTests::theRegionlessCatalogueAnswersARegionalLocale()
 {
     QTemporaryDir directory;
@@ -159,11 +182,49 @@ void TranslationsTests::aLocaleWithoutACatalogueInstallsNothing()
 
 void TranslationsTests::theInstalledDirectoryComesBeforeTheBuildTree()
 {
-    const auto directories = omaweb::catalogueDirectories(QStringLiteral("/build/tree"));
+    const auto directories = omaweb::catalogueDirectories(
+        QStringLiteral("/build/tree"), QStringLiteral("../share/x"), QStringLiteral("/opt/bin"));
     QCOMPARE(directories.size(), 2);
-    QVERIFY(directories.first().endsWith(QStringLiteral("../share/omaweb/translations")));
+    QVERIFY(directories.first().endsWith(QStringLiteral("../share/x")));
     QCOMPARE(directories.last(), QStringLiteral("/build/tree"));
-    QCOMPARE(omaweb::catalogueDirectories({}).size(), 1);
+    QCOMPARE(omaweb::catalogueDirectories({}, QStringLiteral("../share/x")).size(), 1);
+    QCOMPARE(omaweb::catalogueDirectories(QStringLiteral("/build/tree")).size(), 1);
+}
+
+void TranslationsTests::eachInstalledBrowserFindsTheCataloguesItsPackageInstalls_data()
+{
+    QTest::addColumn<QString>("executableDirectory");
+    QTest::addColumn<QString>("fromExecutable");
+    QTest::addColumn<QString>("installedDirectory");
+
+    QTest::newRow("the Qt browser") << QStringLiteral(OMAWEB_LIBDIR "/omaweb")
+                                    << QStringLiteral(OMAWEB_QT_TRANSLATIONS_FROM_BROWSER)
+                                    << QStringLiteral(OMAWEB_DATADIR "/omaweb/translations");
+    QTest::newRow("the Ladybird browser")
+        << QStringLiteral(OMAWEB_LIBDIR "/omaweb-ladybird/bin")
+        << QStringLiteral(OMAWEB_LADYBIRD_TRANSLATIONS_FROM_BROWSER)
+        << QStringLiteral(OMAWEB_DATADIR "/omaweb-ladybird/translations");
+}
+
+void TranslationsTests::eachInstalledBrowserFindsTheCataloguesItsPackageInstalls()
+{
+    QFETCH(QString, executableDirectory);
+    QFETCH(QString, fromExecutable);
+    QFETCH(QString, installedDirectory);
+
+    // A package laid out under a prefix, with the catalogue where its install
+    // rules put it and the executable where its install rules put that.
+    QTemporaryDir prefix;
+    QVERIFY(prefix.isValid());
+    QVERIFY(QDir().mkpath(prefix.filePath(executableDirectory)));
+    QVERIFY(QDir().mkpath(prefix.filePath(installedDirectory)));
+    QVERIFY(QFile::copy(compiledFinnishCatalogue(),
+        prefix.filePath(installedDirectory + QStringLiteral("/omaweb_fi.qm"))));
+
+    const auto directories
+        = omaweb::catalogueDirectories({}, fromExecutable, prefix.filePath(executableDirectory));
+    QCOMPARE(directories.size(), 1);
+    QVERIFY(QFileInfo::exists(QDir(directories.first()).filePath(QStringLiteral("omaweb_fi.qm"))));
 }
 
 void TranslationsTests::theVariableThatChoseTheLocaleIsNamed()

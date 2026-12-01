@@ -141,8 +141,6 @@ CPP_ENGLISH = {
     "LinuxMediaAnnouncer.cpp": {"D-Bus Interface": "the name of a D-Bus interface"},
     "LinuxRunningBrowser.cpp": {"D-Bus Interface": "the name of a D-Bus interface"},
     "main.cpp": {
-        "Experimental. This build runs pages on Ladybird, which is still in development. ": "the approved experimental text for About, English until Omaweb ships translations for it",
-        "Content blocking, find in page, zoom, printing and Private windows are not available ": "the approved experimental text for About, English until Omaweb ships translations for it",
         "Chromium security patch %1": "a Problem report's line, written in English for the tracker",
     },
     "GitHubForge.cpp": {

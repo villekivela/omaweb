@@ -14,6 +14,7 @@ private slots:
     void keepsTheQtBuildWhereItAlwaysWas();
     void givesLadybirdItsOwnConfigRoot();
     void givesLadybirdItsOwnApplicationDataDirectory();
+    void keepsLadybirdsProfileApartFromStockLadybirds();
     void keepsTheQtBrowsersDesktopNames();
     void givesLadybirdDesktopNamesThatShareNothingWithQt();
     void aLaunchReachesTheBrowserOfItsOwnVariant();
@@ -47,6 +48,20 @@ void EngineVariantTest::givesLadybirdItsOwnApplicationDataDirectory()
 {
     QCOMPARE(
         EngineVariant::applicationName(EngineVariant::Ladybird), QStringLiteral("Omaweb-Ladybird"));
+}
+
+// Ladybird's own default is Ladybird/Profiles/developer under the data home,
+// which stock Ladybird writes and holds open. A second browser on it hands its
+// pages to the first and exits, and shares its bookmarks and history.
+void EngineVariantTest::keepsLadybirdsProfileApartFromStockLadybirds()
+{
+    const auto path
+        = EngineVariant::engineProfilePath(EngineVariant::Ladybird, "/home/a/.local/share");
+    QCOMPARE(path, QStringLiteral("/home/a/.local/share/Omaweb/Omaweb-Ladybird/engine-profile"));
+    QVERIFY(!path.contains(QStringLiteral("/Ladybird/Profiles")));
+    // Inside the directory Qt gives the variant's own data, with the Spaces.
+    QVERIFY(path.startsWith(QStringLiteral("/home/a/.local/share/Omaweb/")
+        + EngineVariant::applicationName(EngineVariant::Ladybird)));
 }
 
 // A desktop's window rules, a launcher entry and a second launch's hand-over

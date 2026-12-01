@@ -500,6 +500,11 @@ void AppIconTest::theLadybirdVariantFollowsItsOwnLauncherEntry()
 
     QCOMPARE(layout.userEntry,
         QDir(root).filePath(QStringLiteral("data/applications/omaweb-ladybird.desktop")));
+    // The icon template and the icon Omarchy renders from it are the
+    // variant's own, so the two browsers never write one file.
+    QVERIFY(layout.iconTemplate().endsWith(QStringLiteral("/themed/omaweb-ladybird-icon.svg.tpl")));
+    QVERIFY(
+        layout.renderedIcon().endsWith(QStringLiteral("/current/theme/omaweb-ladybird-icon.svg")));
 }
 
 // The app icon is files and one detached process, so the suite needs no

@@ -1176,6 +1176,14 @@ qt_add_lupdate(
     OPTIONS -locations none -no-obsolete
 )
 set(omaweb_translations_directory "${CMAKE_CURRENT_BINARY_DIR}")
+# Where each browser finds the catalogues it installs, from its own directory:
+# the Qt browser sits in lib/omaweb and the Ladybird one in
+# lib/omaweb-ladybird/bin, so the way to share/ differs.
+file(RELATIVE_PATH omaweb_qt_translations_from_browser
+    "${CMAKE_INSTALL_FULL_LIBDIR}/omaweb" "${CMAKE_INSTALL_FULL_DATADIR}/omaweb/translations")
+file(RELATIVE_PATH omaweb_ladybird_translations_from_browser
+    "${CMAKE_INSTALL_FULL_LIBDIR}/omaweb-ladybird/bin"
+    "${CMAKE_INSTALL_FULL_DATADIR}/omaweb-ladybird/translations")
 qt_add_lrelease(
     TS_FILES ${omaweb_translation_files}
     QM_FILES_OUTPUT_VARIABLE omaweb_qm_files
@@ -1363,7 +1371,8 @@ if(OMAWEB_BUILD_BROWSER)
         file(RELATIVE_PATH omaweb_agent_skill_from_browser
             "${CMAKE_INSTALL_FULL_LIBDIR}/omaweb" "${CMAKE_INSTALL_FULL_DATADIR}/omaweb/skills/omaweb")
         target_compile_definitions(omaweb-browser PRIVATE
-            OMAWEB_AGENT_SKILL_FROM_BROWSER="${omaweb_agent_skill_from_browser}")
+            OMAWEB_AGENT_SKILL_FROM_BROWSER="${omaweb_agent_skill_from_browser}"
+            OMAWEB_TRANSLATIONS_FROM_BROWSER="${omaweb_qt_translations_from_browser}")
 
         # Off the PATH: `omaweb` there is the small client, which hands
         # everything that is not a verb to this.
@@ -1953,6 +1962,10 @@ if(BUILD_TESTING)
     target_link_libraries(omaweb-translations-tests PRIVATE omaweb-core omaweb-platform Qt6::Test)
     target_compile_definitions(omaweb-translations-tests PRIVATE
         OMAWEB_TRANSLATIONS_DIRECTORY="${omaweb_translations_directory}"
+        OMAWEB_QT_TRANSLATIONS_FROM_BROWSER="${omaweb_qt_translations_from_browser}"
+        OMAWEB_LADYBIRD_TRANSLATIONS_FROM_BROWSER="${omaweb_ladybird_translations_from_browser}"
+        OMAWEB_LIBDIR="${CMAKE_INSTALL_LIBDIR}"
+        OMAWEB_DATADIR="${CMAKE_INSTALL_DATADIR}"
     )
     add_dependencies(omaweb-translations-tests omaweb-translations)
     omaweb_strict_target(omaweb-translations-tests)
@@ -2336,6 +2349,7 @@ if(BUILD_TESTING)
         # the launch sends it, and sends what a launcher would.
         qt_add_executable(omaweb-running-browser-tests tests/platform/tst_runningbrowser.cpp)
         target_link_libraries(omaweb-running-browser-tests PRIVATE
+            omaweb-core
             omaweb-platform
             Qt6::DBus
             Qt6::Test
@@ -2531,6 +2545,21 @@ if(BUILD_TESTING)
     set_tests_properties(omaweb-qml-load PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
     )
+
+    # The shell's own lifetime, on a scratch home and no session bus, so a
+    # test never reaches the reader's browser or profile.
+    if(TARGET omaweb-shell)
+        qt_add_executable(omaweb-shell-tests tests/shell/tst_shell.cpp)
+        target_link_libraries(omaweb-shell-tests PRIVATE omaweb-shell Qt6::Test)
+        omaweb_configure_qml(omaweb-shell-tests "src/ui-lab/MockEngineView.qml"
+            "src/ui-lab/MockEngineProfile.qml" "Omaweb.Engine.Mock")
+        omaweb_strict_target(omaweb-shell-tests)
+        add_test(NAME omaweb-shell COMMAND omaweb-shell-tests)
+        set(omaweb_shell_test_home "${CMAKE_CURRENT_BINARY_DIR}/shell-test-home")
+        set_tests_properties(omaweb-shell PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent;HOME=${omaweb_shell_test_home};XDG_CONFIG_HOME=${omaweb_shell_test_home}/config;XDG_DATA_HOME=${omaweb_shell_test_home}/data;XDG_CACHE_HOME=${omaweb_shell_test_home}/cache;XDG_RUNTIME_DIR=${omaweb_shell_test_home}/run"
+        )
+    endif()
 
     # The same load with a decoy Quickshell on the import path, which is the
     # shape of an Omarchy host: the shim's qmldir has to win over a real module

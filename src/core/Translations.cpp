@@ -89,12 +89,16 @@ QTranslator *installCatalogue(
     return nullptr;
 }
 
-QStringList catalogueDirectories(const QString &buildTreeDirectory)
+QStringList catalogueDirectories(const QString &buildTreeDirectory,
+    const QString &installedFromExecutable, const QString &executableDirectory)
 {
     // An installed copy first, so a stale catalogue left in a build directory
-    // the package was made from never shadows the one it shipped.
-    QStringList directories {QDir(QCoreApplication::applicationDirPath())
-            .filePath(QStringLiteral("../share/omaweb/translations"))};
+    // the package was made from never shadows the one it shipped. Where it is
+    // depends on where the package puts the executable, so the build says.
+    QStringList directories;
+    if (!installedFromExecutable.isEmpty()) {
+        directories.append(QDir(executableDirectory).filePath(installedFromExecutable));
+    }
     if (!buildTreeDirectory.isEmpty()) {
         directories.append(buildTreeDirectory);
     }

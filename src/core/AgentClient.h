@@ -2,6 +2,7 @@
 
 #include <QString>
 
+#include <optional>
 #include <vector>
 
 namespace omaweb {
@@ -19,6 +20,15 @@ QString findAgentBrowser(const QString &clientDirectory, const QString &installe
 // Starts the browser at `path` apart from this process, which it outlives,
 // as `omaweb mcp` does when no browser answers.
 bool startAgentBrowser(const QString &path);
+
+// What a browser's command line asks that needs no browser: what the build is
+// (`versionText`), help, an Agent verb, MCP, or an Agent option with no verb.
+// The answer is the exit code. A verb is a client of the browser already
+// running, so none of this builds an engine, claims the desktop or opens a
+// session. Nothing when the line is a launch, for the caller to start on.
+// Whatever the variant is must be set before the call: it names the socket.
+std::optional<int> answerWithoutBrowser(
+    int &argc, char **argv, const QString &versionText, const QString &applicationVersion);
 
 // Runs the client on `commandLine`, its `argv` as it came. A verb goes to the
 // browser on `socketPath` and `mcp` serves MCP, starting the browser at

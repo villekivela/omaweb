@@ -9,6 +9,12 @@ QString EngineVariant::applicationName(Kind kind)
     return kind == Ladybird ? QStringLiteral("Omaweb-Ladybird") : QStringLiteral("Omaweb");
 }
 
+QString EngineVariant::engineProfilePath(Kind kind, const QString &dataHome)
+{
+    return QDir(dataHome).filePath(
+        QStringLiteral("Omaweb/%1/engine-profile").arg(applicationName(kind)));
+}
+
 QString EngineVariant::configRoot(Kind kind, const QString &configHome)
 {
     return QDir(configHome)

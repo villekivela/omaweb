@@ -37,6 +37,9 @@ struct ShellConfiguration {
     QString version;
     bool versionDerived = false;
     QString translationsDirectory;
+    // Where the package installs the catalogues, relative to the executable's
+    // directory. Empty for a build that is not installed.
+    QString translationsFromExecutable;
     QString themePath;
     QString defaultKeybindingsPath;
     QString keyboardNavigationScriptPath;
@@ -61,7 +64,8 @@ struct ShellConfiguration {
     bool networkInspection = false;
     bool privateWindowsAvailable = true;
     // What About says in place of the Alpha caption, for a build whose engine
-    // lacks things the reader would expect. Empty keeps the caption.
+    // lacks things the reader would expect, as the English source of a message
+    // in the `BuildStage` context. Empty keeps the caption.
     QString buildStage;
     DiagnosticOverrides diagnosticOverrides;
     QStringList arguments;
@@ -107,7 +111,9 @@ public:
     // Loads the shell's QML and gives its first window, or nothing when it
     // did not load.
     QQuickWindow *load();
-    // Opens what the launch asked for and runs until the reader quits.
+    // Opens what the launch asked for and runs until the reader quits. The
+    // QML engine is destroyed before this returns, so nothing the caller
+    // built after `start()` is gone while a window still uses it.
     int exec();
 
 private:

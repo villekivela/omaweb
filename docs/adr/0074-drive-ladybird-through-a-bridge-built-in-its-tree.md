@@ -30,11 +30,14 @@ inside Ladybird's own source tree. Omaweb links the bridge and nothing else of L
 - Omaweb's Ladybird code depends on Ladybird's `UI/Qt` internals at the pinned tag, and a new tag
   means checking the bridge against it. For an experimental, pinned variant that is the price of not
   writing a second Hub client of about two thousand lines.
-- The Hub owns one profile per process. A Space's profile directory is Ladybird's profile only for
-  the Space the process started with, so Private windows are off and a second Space's pages share
-  that profile until the bridge starts a Hub for each.
+- The Hub owns one profile per process, and it is the variant's own: Omaweb starts Ladybird with
+  `--profile-path` set to `Omaweb/Omaweb-Ladybird/engine-profile` under the data home. Left to
+  itself Ladybird would use stock Ladybird's `Ladybird/Profiles/developer`, share its bookmarks and
+  history, and hand its pages to a stock Ladybird that is running and exit. No Space's profile
+  directory is Ladybird's profile, so Private windows are off and every Space's pages share that one
+  until the bridge starts a Hub for each.
 - Ladybird's page painting is its own. A page that animates while it blurs and scrolls draws at
-  about 12 pages-per-second on the GPU and 8 on the CPU, and a stall of about 250 ms appears in the
+  about 12 frames per second on the GPU and 8 on the CPU, and a stall of about 250 ms appears in the
   engine's own frame cadence with no texture import in the path. Omaweb records the numbers and does
   not hide them.
 
