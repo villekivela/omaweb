@@ -70,6 +70,12 @@ main() {
             "it needs Arch Linux or a distribution built on it, such as Omarchy."
     fi
 
+    # The Ladybird variant is published for x86_64 only. Without this a reader elsewhere would have
+    # pacman.conf and the keyring changed for a package the repository does not serve them.
+    if [ "$package" = omaweb-ladybird ] && [ "$(uname -m)" != x86_64 ]; then
+        fail "omaweb-ladybird is built for x86_64 only, and this machine is $(uname -m)."
+    fi
+
     for tool in curl gpg; do
         command -v "$tool" >/dev/null 2>&1 || fail "it needs $tool, which pacman -S $tool installs."
     done
@@ -119,12 +125,12 @@ main() {
     say ""
     if on_omarchy; then
         say "3. Upgrade the whole system with Omarchy's own updater, which its pacman hook requires, then"
-        say "   install $package from the databases it has just synced, taking pacman's default"
+        say "   install $name from the databases it has just synced, taking pacman's default"
         say "   answer to anything it would ask:"
         say "     omarchy update -y    (-y: the question above stands in for Omarchy's own)"
         say "     pacman -S --needed --noconfirm $package"
     else
-        say "3. Upgrade the whole system and install $package, taking pacman's default answer to"
+        say "3. Upgrade the whole system and install $name, taking pacman's default answer to"
         say "   anything it would ask:"
         say "     pacman -Syu --needed --noconfirm $package"
     fi

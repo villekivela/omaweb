@@ -106,7 +106,7 @@ cd omaweb/packaging
 makepkg -si
 ```
 
-### The Ladybird build
+### The Ladybird variant
 
 An experimental build of Omaweb runs on the [Ladybird](https://ladybird.org) engine instead of
 QtWebEngine. It is its own package, `omaweb-ladybird`, which installs beside `omaweb` and runs at

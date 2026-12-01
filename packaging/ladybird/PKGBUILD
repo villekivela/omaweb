@@ -24,9 +24,9 @@ pkgdesc="Omaweb on the Ladybird engine (experimental)"
 arch=('x86_64')
 url="https://github.com/villekivela/omaweb"
 license=('MPL-2.0')
-# Ladybird builds its dependencies with flags of its own, and makepkg's LTO
-# breaks their link (harfbuzz loses the C++ runtime). Its debug package would
-# be gigabytes beside the two the release publishes.
+# Ladybird is built with its own flags rather than makepkg's (see build()). LTO
+# is off for the browser too, which is how its package was checked. A debug
+# package would be gigabytes beside the two the release publishes.
 options=('!lto' '!debug')
 makedepends=(
     'cmake' 'ninja' 'clang' 'rust' 'python' 'git' 'nasm' 'autoconf-archive' 'ccache' 'curl'
@@ -46,8 +46,9 @@ pkgver() {
     # A build on a browser tag is that release, as the Qt release's packages
     # are, and is published as `ladybird-<tag>`. Anywhere else the count and
     # the hash name the commit.
-    if git describe --exact-match --tags --match 'v[0-9]*' >/dev/null 2>&1; then
-        git describe --exact-match --tags --match 'v[0-9]*' | sed 's/^v//'
+    local tag
+    if tag=$(git describe --exact-match --tags --match 'v[0-9]*' 2>/dev/null); then
+        echo "${tag#v}"
         return
     fi
     git describe --long --tags --match 'v[0-9]*' | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
@@ -72,9 +73,10 @@ build() {
     # Every target, the bridge among them, because Ladybird's install step
     # installs every library it defines. Its tests are built with them, and
     # need `ffmpeg`'s headers.
-    # Without makepkg's compiler flags, which vcpkg would otherwise pass to
-    # every dependency: `-fexceptions` in a library Ladybird builds without
-    # exceptions leaves it linking against a C++ runtime it does not link.
+    #
+    # makepkg's compiler flags are cleared for it. vcpkg passes the flags it
+    # finds to every dependency it builds, and with makepkg's `-fexceptions`
+    # and LTO harfbuzz fails to link, missing the C++ runtime.
     env -u CFLAGS -u CXXFLAGS -u LDFLAGS -u RUSTFLAGS \
         BUILD_PRESET=Release ./Meta/ladybird.py build
 

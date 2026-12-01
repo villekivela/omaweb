@@ -1068,19 +1068,32 @@ instead. It also holds the secret key's fingerprint against `security/repo-signi
 signing, so a rotated secret that the pages have not followed fails the run rather than publishing a
 repository nobody can install from.
 
-The experimental Ladybird build
-([ADR 0073](adr/0073-keep-the-ladybird-variant-apart-from-the-qt-browser.md)) is published the same
-way, for `x86_64` only. `packaging/ladybird/PKGBUILD` builds both packages in one `makepkg`, run as
-a user other than root on a checkout of a browser tag, because its version is read from that tag and
-the engine package carries the bridge built from the same source. Ladybird's build fetches its own
-dependencies and takes about half an hour on eight cores, so it is not a job of the Release
-workflow, and a browser release never waits on it. The release is named for the browser tag it was
-built from, and marked a pre-release so that it is never the latest release. The engine is published
-before the browser that depends on it:
+The Ladybird variant ([ADR 0073](adr/0073-keep-the-ladybird-variant-apart-from-the-qt-browser.md))
+is published the same way, for `x86_64` only. `packaging/ladybird/PKGBUILD` builds both packages in
+one `makepkg`, so the engine package carries the bridge built from the same source as the browser.
+Ladybird's build fetches its own dependencies and takes about half an hour on eight cores, so it is
+not a job of the Release workflow, and a browser release never waits on it.
+
+It is built in a fresh clone, as a user other than root, on the commit the browser release is tagged
+on. The tag has to be there before the build, even if only locally, because `pkgver()` reads the
+version from it: on `v0.25.0` the packages are `0.25.0`, and anywhere else they carry the commit.
+makepkg builds the clone's `HEAD`, which a fresh clone makes the commit that was checked out.
 
 ```sh
-cd packaging/ladybird
-gh release create ladybird-v0.25.0 --title "Ladybird build 0.25.0" --prerelease ./*.pkg.tar.zst
+git clone https://github.com/villekivela/omaweb.git && cd omaweb
+git tag v0.25.0 <commit>   # unless the tag is already pushed
+git checkout -B release v0.25.0
+cd packaging/ladybird && makepkg -C
+```
+
+The release is named for that browser tag, cut at the same commit, and marked a pre-release so that
+it is never the latest release. The workflow publishes the engine before the browser that depends on
+it:
+
+```sh
+gh release create ladybird-v0.25.0 --target "$(git rev-parse 'v0.25.0^{commit}')" \
+    --title "Omaweb on Ladybird 0.25.0" --prerelease \
+    omaweb-ladybird-engine-0.25.0-1-x86_64.pkg.tar.zst omaweb-ladybird-0.25.0-1-x86_64.pkg.tar.zst
 gh workflow run "Publish the engine" -f tag=ladybird-v0.25.0
 ```
 

@@ -16,7 +16,7 @@ name: Publish the engine
 # workflow, broken step included, so the packages are taken off the release and
 # published from here instead.
 #
-# It also publishes the experimental Ladybird build (ADR 0073), which is built
+# It also publishes the Ladybird variant (ADR 0073), which is built
 # the same way, by hand with `packaging/ladybird/PKGBUILD`, because Ladybird's
 # build fetches its dependencies and runs past what a release should wait on.
 #
@@ -29,7 +29,7 @@ on:
       tag:
         description:
           "The release holding the packages: engine-6.11.2-2 for the engine, ladybird-v0.25.0 for
-          the Ladybird build, v0.7.1 for the browser"
+          the Ladybird variant, v0.7.1 for the browser"
         required: true
 
 permissions:
