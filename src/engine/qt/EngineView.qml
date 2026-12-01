@@ -3105,14 +3105,8 @@ Item {
         script.injectionPoint = WebEngineScript.DocumentCreation;
         script.worldId = WebEngineScript.ApplicationWorld;
         script.runsOnSubFrames = false;
-        script.sourceCode = root.documentSource("report('document_created');");
-        return script;
-    }
-    // The script above, after its first line. A document the engine left it
-    // out of is given it once its load is over (`scriptDocumentLate`).
-    function documentSource(opening) {
-        return root.reporting(`
-            ${opening}
+        script.sourceCode = root.reporting(`
+            report('document_created');
             // The white a page without a ground is written against. A page
             // that set none, html and body both transparent and no canvas of
             // its own choosing, gets it as a rule no page rule can lose to, so
@@ -3141,8 +3135,7 @@ Item {
                 if (bare && !rule.isConnected) (document.head || root).appendChild(rule);
                 if (rule.sheet) rule.sheet.disabled = !bare;
             };
-            // Given late, the document has been parsed already.
-            const parsed = () => {
+            document.addEventListener('DOMContentLoaded', () => {
                 followGround();
                 const watch = new MutationObserver(followGround);
                 for (const element of [document.documentElement, document.body])
@@ -3155,11 +3148,7 @@ Item {
                 document.addEventListener('load', (event) => {
                     if (event.target instanceof HTMLLinkElement) followGround();
                 }, true);
-            };
-            if (document.readyState === 'loading')
-                document.addEventListener('DOMContentLoaded', parsed);
-            else
-                parsed();
+            });
             let painted = false;
             // Any CSS colour as its red, green, blue and alpha, each of 255, by
             // having a canvas draw it: getComputedStyle hands back a modern
@@ -3345,21 +3334,8 @@ Item {
             } catch (error) {
                 paint();
             }`);
-    }
-    // The engine leaves the view's scripts out of a document a link opens on
-    // another site, and out of one Back or Forward returns to across sites;
-    // Qt 6.11.3 does the same (#985). Such a document never says it exists, so
-    // its ground is never read and a page with a dark theme of its own would
-    // stay darkened. Once its load is over it is given the script above in the
-    // same world, and says so on a channel of its own, so what the load's
-    // frames reported is kept. A document that has the script already, as one
-    // the back/forward cache restores, is left alone, and so is one that is not
-    // HTML: the engine's own PDF viewer is not the page's to report on.
-    function scriptDocumentLate() {
-        webView.runJavaScript(root.documentSource("if (globalThis.__omawebWatchGround"
-                                                  + " || !/html/.test(document.contentType)) return;"
-                                                  + "report('document_scripted');"),
-                              WebEngineScript.ApplicationWorld);
+
+        return script;
     }
 
     // A first-hand gesture on the page, reported once per document. Chromium
@@ -5410,11 +5386,6 @@ Item {
                 else
                     root.documentPainted = true;
             }
-            // A load the reader stopped has its document too.
-            if ((loadRequest.status === WebEngineView.LoadSucceededStatus || loadRequest.status
-                 === WebEngineView.LoadStoppedStatus) && !root.documentReported &&
-                    /^(https?|file):/i.test(String(loadRequest.url)))
-                root.scriptDocumentLate();
             // A load that arrived without a certificate failure clears the
             // report. The certificate that failed may since have been fixed,
             // and the adapter must not keep saying otherwise — the engine's
@@ -5653,10 +5624,6 @@ Item {
                 lateCanvas.stop();
                 root.documentPainted = false;
                 pageAsLeft.release();
-            } else if (report.channel === "document_scripted") {
-                root.documentReported = true;
-                root.groundWatched = false;
-                root.followGroundWatch();
             } else if (report.channel === "document_painted") {
                 root.documentPainted = true;
             } else if (report.channel === "frame_after_return") {
