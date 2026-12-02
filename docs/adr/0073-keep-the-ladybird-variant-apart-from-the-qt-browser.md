@@ -35,5 +35,7 @@ second set of Spaces, which Sync's bookmarks soften and which an experimental br
 
 The adapter, the Ladybird engine package, `omaweb-ladybird` and its launcher entry arrive with #980,
 and build from source only. Publishing the packages, the install script's `--ladybird` flag and a
-README section on installing them come later, so nothing installable reaches a reader before it runs
-pages and is published. The pin starts at Ladybird's alpha tag `2026.47.7`.
+README section on installing them follow in a second change, so nothing installable reaches a reader
+before it runs pages and is published. The packages are built by hand, like the Qt engine
+([0049](0049-ship-omawebs-own-engine-build.md)), and published for `x86_64` only. The pin starts at
+Ladybird's alpha tag `2026.47.7`.
