@@ -13,6 +13,9 @@
 # unlike the browser's it needs the network and cannot run in a clean chroot.
 # Its Rust components need the compiler the pinned release asks for, which is
 # `rust` of at least 1.98.
+#
+# Build it on Omarchy's stable snapshot, as the Release workflow builds the Qt
+# browser, or it links libraries readers do not have yet (docs/development.md).
 
 pkgbase=omaweb-ladybird
 pkgname=('omaweb-ladybird-engine' 'omaweb-ladybird')

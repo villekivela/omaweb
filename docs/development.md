@@ -1074,16 +1074,32 @@ one `makepkg`, so the engine package carries the bridge built from the same sour
 Ladybird's build fetches its own dependencies and takes about an hour on eight cores from cold, so
 it is not a job of the Release workflow, and a browser release never waits on it.
 
-It is built in a fresh clone, as a user other than root, on the commit the browser release is tagged
-on. The tag has to be there before the build, even if only locally, because `pkgver()` reads the
-version from it: on `v0.25.0` the packages are `0.25.0`, and anywhere else they carry the commit.
-makepkg builds the clone's `HEAD`, which a fresh clone makes the commit that was checked out.
+It is built where readers' packages come from: an Arch container whose mirror is Omarchy's stable
+snapshot, `https://stable-mirror.omarchy.org/$repo/os/$arch`, set up as the Release workflow's
+`Install from the readers' mirror` step does, with `openssl-3` removed before `pacman -Syyuu`. A
+build on current Arch links libraries the snapshot does not have yet, such as OpenSSL 4's
+`libcrypto.so.4`, and the browser then fails to start for every reader on Omarchy. It is built in a
+fresh clone, as a user other than root, on the commit the browser release is tagged on. The tag has
+to be there before the build, even if only locally, because `pkgver()` reads the version from it: on
+`v0.25.0` the packages are `0.25.0`, and anywhere else they carry the commit. makepkg builds the
+clone's `HEAD`, which a fresh clone makes the commit that was checked out.
 
 ```sh
 git clone https://github.com/villekivela/omaweb.git && cd omaweb
 git tag v0.25.0 <commit>   # unless the tag is already pushed
 git checkout -B release v0.25.0
 cd packaging/ladybird && makepkg -C
+```
+
+Before releasing, check what was built against what readers have. Both packages need no Qt newer
+than the snapshot's, and the browser starts on it:
+
+```sh
+for package in omaweb-ladybird-*.pkg.tar.zst; do
+    tree=$(mktemp -d) && bsdtar -xf "$package" -C "$tree"
+    scripts/check_qt_symbol_versions.sh "$tree" "$(pacman -Q qt6-base | sed 's/.* \([0-9.]*\)-.*/\1/')"
+done
+sudo pacman -U ./*.pkg.tar.zst && omaweb-ladybird --version
 ```
 
 The release is named for that browser tag, cut at the same commit, and marked a pre-release so that
