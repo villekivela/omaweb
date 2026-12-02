@@ -66,6 +66,11 @@ prepare() {
     # has none.
     git init -q
     git -c user.name=makepkg -c user.email=makepkg@localhost commit -q --allow-empty -m "ladybird $_ladybird"
+    # Its Rust crates are built with warnings as errors, so a newer `rust` than
+    # the pinned tag was tested with fails on a deprecation in code that is not
+    # ours to change. They stay warnings.
+    sed -i 's/^set(RUSTC_TARGET_FLAGS -Dwarnings /set(RUSTC_TARGET_FLAGS /' Meta/CMake/rust_crate.cmake
+    grep -q '^set(RUSTC_TARGET_FLAGS \${' Meta/CMake/rust_crate.cmake
     # The bridge is built inside this tree, after the targets it links exist.
     echo "add_subdirectory(\"$srcdir/$_pkgname/src/engine/ladybird/bridge\" omaweb_bridge)" \
         >> UI/Qt/CMakeLists.txt
