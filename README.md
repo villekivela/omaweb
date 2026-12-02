@@ -112,7 +112,7 @@ An experimental build of Omaweb runs on the [Ladybird](https://ladybird.org) eng
 QtWebEngine. It is its own package, `omaweb-ladybird`, which installs beside `omaweb` and runs at
 the same time: it has its own launcher entry, its own Spaces and settings in
 `~/.config/omaweb-ladybird`, and its own Agent socket, so installing it changes nothing about
-Omaweb.
+Omaweb. It is built for `x86_64` only, and the install script refuses any other machine.
 
 ```sh
 curl -fsSL https://omaweb.app/install | sh -s -- --ladybird

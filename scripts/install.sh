@@ -105,7 +105,7 @@ main() {
 
     if [ "$package" = omaweb-ladybird ]; then
         say "This installs omaweb-ladybird, the experimental Omaweb on the Ladybird engine. It runs"
-        say "beside Omaweb, which stays as it is. It will:"
+        say "beside Omaweb and changes nothing about it. It will:"
     else
         say "This installs Omaweb. It will:"
     fi

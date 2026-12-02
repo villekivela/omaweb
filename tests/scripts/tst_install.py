@@ -324,6 +324,9 @@ class Install(unittest.TestCase):
                 self.assertFalse(any(" -R" in line for line in machine.log), machine.log)
                 self.assertIn("omaweb-ladybird", result.stdout)
                 self.assertIn("experimental", result.stdout)
+                # True whether or not Omaweb is installed.
+                self.assertIn("changes nothing about it", result.stdout)
+                self.assertNotIn("stays as it is", result.stdout)
 
     def test_ladybird_on_a_machine_it_is_not_built_for_changes_nothing(self):
         machine = self.stand_in(machine="aarch64")
