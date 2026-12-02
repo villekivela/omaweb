@@ -90,6 +90,10 @@ build() {
 
     cd "$srcdir/$_pkgname"
     scripts/bootstrap_content_blocker.sh
+    # Ladybird's libraries bring their own libcurl.so.4, which has no symbol
+    # versions, and the system's libproxy that Qt loads asks for versioned ones.
+    # The loader binds them with a warning; the linker would refuse the browser.
+    export LDFLAGS="$LDFLAGS -Wl,--allow-shlib-undefined"
     # The `ladybird` preset is the only one that turns the variant on, so it is
     # the one built, as a release: compiled QML in place of the source tree's.
     cmake --preset ladybird \
