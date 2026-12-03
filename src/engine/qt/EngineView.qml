@@ -5205,6 +5205,11 @@ Item {
         onRecommendedStateChanged: root.applyPageLifecycle()
 
         onRenderProcessTerminated: function (terminationStatus, exitCode) {
+            // Said in the log as well, so a crash is seen where nothing else
+            // looks for one, as in the engine's contract tests (#994).
+            if (terminationStatus !== WebEngineView.NormalTerminationStatus)
+                console.warn("The renderer of " + webView.url + " ended: status "
+                             + terminationStatus + ", exit code " + exitCode);
             // The dialog went with the page that showed it.
             root.forgetAgentDialog();
             root.rendererFailed(qsTr("Renderer stopped with exit code %1").arg(exitCode));

@@ -155,13 +155,14 @@ class EngineAndCapability(unittest.TestCase):
         # 6.140.0-1 up to 157.0.8103.50 (#484). 6.140.0-2 is the first that
         # lets Omaweb say which tab is selected, so a password manager's
         # suggestions follow it (#961), 6.140.0-3 the first that draws a
-        # darkened page by the role each colour plays (#975), and 6.140.0-4
-        # the first that runs a view's scripts in a document reached by a link
-        # to another site, or by Back or Forward across sites (#988). pacman
-        # upgrades Omaweb without the engine unless the dependency asks for a
-        # newer one.
+        # darkened page by the role each colour plays (#975), 6.140.0-4 the
+        # first that runs a view's scripts in a document reached by a link to
+        # another site, or by Back or Forward across sites (#988), and
+        # 6.140.0-5 the first whose renderer survives a page replacing a style
+        # sheet it has read only some rules of (#994). pacman upgrades Omaweb
+        # without the engine unless the dependency asks for a newer one.
         for pkgbuild in (SOURCE_PKGBUILD.read_text(), release_pkgbuild()):
-            self.assertIn(f"{ENGINE}>=6.140.0-4", depends(pkgbuild))
+            self.assertIn(f"{ENGINE}>=6.140.0-5", depends(pkgbuild))
 
     def test_no_architecture_gets_an_engine_linked_below_chrome(self) -> None:
         # 6.11.3-2 is the first x86_64 engine linked at ThinLTO's --lto-O2, as

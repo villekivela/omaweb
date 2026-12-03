@@ -44,10 +44,12 @@ depends=(
     # 155.0.8059.85 (#802), 6.140.0-1 the first up to 157.0.8103.50
     # (#484), 6.140.0-2 the first that lets Omaweb say which tab is
     # selected (#961), 6.140.0-3 the first that draws a darkened page by the
-    # role each colour plays (#975), and 6.140.0-4 the first that runs a view's
+    # role each colour plays (#975), 6.140.0-4 the first that runs a view's
     # scripts in a document reached by a link to another site, or by Back or
-    # Forward across sites (#988).
-    'omaweb-qtwebengine>=6.140.0-4'
+    # Forward across sites (#988), and 6.140.0-5 the first whose renderer
+    # survives a page replacing a style sheet it has read only some rules of
+    # (#994).
+    'omaweb-qtwebengine>=6.140.0-5'
     # Native Wayland is the primary display platform. X11 stays a fallback Qt
     # supplies through qt6-base.
     'qt6-wayland'

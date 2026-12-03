@@ -107,6 +107,8 @@ void setDnsAliasResolverForTesting(DnsAliasResolverForTesting resolver);
 #include <QtWebEngineCore/QWebEngineWebAuthUxRequest>
 #include <QtWebEngineQuick/QQuickWebEngineProfile>
 
+#include <sys/resource.h>
+
 #include <algorithm>
 #include <memory>
 #include <vector>
@@ -234,6 +236,7 @@ class QtEngineContractTest final : public QObject {
     Q_OBJECT
 
 private slots:
+    void init();
     void qtRefusesATrackerBehindACname();
     void qtLooksNothingUpForASiteWithBlockingOff();
     void qtReadsAPageAgainUnderTheRulesThatChangedSinceItLoaded();
@@ -321,6 +324,8 @@ private slots:
     void qtHidesElementsAddedAfterLoad_data();
     void qtHidesElementsAddedAfterLoad();
     void qtSurveysOnlyWhatThePageAddsAnew();
+    void qtKeepsThePageAliveAsItsSheetIsWrittenAgainAfterItReadOneRule();
+    void qtSaysWhenAPagesRendererEnds();
     void qtSkipsTheLateSurveyOnAGenerichideSite();
     void qtStartsTheWatchOverOnNavigation();
     void qtRunsScriptletsBeforeThePageRuns();
@@ -5785,6 +5790,96 @@ void QtEngineContractTest::qtSurveysOnlyWhatThePageAddsAnew()
     QVERIFY(whole.contains(QStringLiteral("ad")));
     QVERIFY(whole.contains(QStringLiteral("over-two")));
     QVERIFY(whole.contains(QStringLiteral("burst-99")));
+}
+
+// Every test fails when a page's renderer ends other than as it was asked to.
+// A renderer that crashes does not stop the test that started it: the test
+// may have finished its checks, and a crash after them passed unseen (#994).
+void QtEngineContractTest::init()
+{
+    QTest::failOnWarning(QRegularExpression(QStringLiteral("^The renderer of .* ended")));
+}
+
+// A renderer that ends other than as it was asked to is said in the log, with
+// the page it drew, so a crash is seen even where nothing else looks for it.
+void QtEngineContractTest::qtSaysWhenAPagesRendererEnds()
+{
+    QTemporaryDir root;
+    QQmlEngine engine;
+    QQmlComponent component(
+        &engine, QUrl::fromLocalFile(QStringLiteral(OMAWEB_QT_ENGINE_VIEW_PATH)));
+    const std::unique_ptr<QObject> adapter(component.createWithInitialProperties({
+        {QStringLiteral("profilePath"), root.filePath(QStringLiteral("profile"))},
+    }));
+    QVERIFY2(adapter, qPrintable(component.errorString()));
+    QQuickWindow window;
+    qobject_cast<QQuickItem *>(adapter.get())->setParentItem(window.contentItem());
+    window.show();
+    QVERIFY(adapter->setProperty("currentUrl", QUrl(QStringLiteral("about:blank"))));
+    QTRY_VERIFY(!adapter->property("loading").toBool());
+    QSignalSpy failed(adapter.get(), SIGNAL(rendererFailed(QString)));
+    QVERIFY(failed.isValid());
+
+    QTest::ignoreMessage(
+        QtWarningMsg, QRegularExpression(QStringLiteral("^The renderer of chrome://crash ended")));
+    QVERIFY(adapter->setProperty("currentUrl", QUrl(QStringLiteral("chrome://crash"))));
+
+    QTRY_COMPARE_WITH_TIMEOUT(failed.count(), 1, 15000);
+}
+
+// A page may read the rules of the sheet Omaweb writes for it, and reading one
+// of them gives that rule a CSSOM wrapper and leaves the others without. Omaweb
+// writes the whole sheet again on a rule change, and engines up to 6.140.0-4
+// killed the page's renderer there, on the first rule without a wrapper (#994).
+void QtEngineContractTest::qtKeepsThePageAliveAsItsSheetIsWrittenAgainAfterItReadOneRule()
+{
+    PageServer server(R"HTML(<!doctype html><html><body class="ad"><script>
+        // Found by its first rule alone, so no other rule of it gets a wrapper.
+        const ours = () => document.adoptedStyleSheets.find(sheet =>
+            sheet.cssRules.length > 1 && sheet.cssRules[0].selectorText === ".ad");
+        const wait = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
+        (async () => {
+            while (!ours()) await wait(20);
+            const sheet = ours();
+            const read = sheet.cssRules[0];
+            document.title = "read";
+            while (sheet.cssRules[0] === read) await wait(20);
+            document.title = "written again";
+        })();
+    </script></body></html>)HTML");
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    QTemporaryDir root;
+    QQmlEngine engine;
+    QQmlComponent blockerComponent(&engine);
+    blockerComponent.setData(
+        blockerFakeSource().replace("return \".ad { display: none !important; }\";",
+            "return \".ad { display: none !important; }"
+            " .ad-two { display: none !important; }\";"),
+        QUrl());
+    const std::unique_ptr<QObject> blocker(blockerComponent.create());
+    QVERIFY2(blocker, qPrintable(blockerComponent.errorString()));
+    QQmlComponent component(
+        &engine, QUrl::fromLocalFile(QStringLiteral(OMAWEB_QT_ENGINE_VIEW_PATH)));
+    const std::unique_ptr<QObject> adapter(component.createWithInitialProperties({
+        {QStringLiteral("profilePath"), root.filePath(QStringLiteral("profile"))},
+        {QStringLiteral("contentBlocker"), QVariant::fromValue(blocker.get())},
+    }));
+    QVERIFY2(adapter, qPrintable(component.errorString()));
+    QQuickWindow window;
+    qobject_cast<QQuickItem *>(adapter.get())->setParentItem(window.contentItem());
+    window.show();
+    QVERIFY(adapter->setProperty("currentUrl",
+        QUrl(QStringLiteral("http://127.0.0.1:%1/page.html").arg(server.serverPort()))));
+    QTRY_COMPARE_WITH_TIMEOUT(
+        adapter->property("pageTitle").toString(), QStringLiteral("read"), 15000);
+    QSignalSpy failed(adapter.get(), SIGNAL(rendererFailed(QString)));
+    QVERIFY(failed.isValid());
+
+    QVERIFY(QMetaObject::invokeMethod(blocker.get(), "rulesChanged"));
+
+    QTRY_COMPARE_WITH_TIMEOUT(
+        adapter->property("pageTitle").toString(), QStringLiteral("written again"), 15000);
+    QCOMPARE(failed.count(), 0);
 }
 
 // A site with a $generichide exception is not surveyed at load, and an
@@ -14586,6 +14681,13 @@ void QtEngineContractTest::qtKeepsAKnownExtensionsRegisteredScriptAcrossARestart
 
 int main(int argc, char *argv[])
 {
+    // A renderer that crashes is reported once its process is gone, and a
+    // process that dumps core is gone once the core is written: gigabytes of
+    // reserved address space on a machine whose cores go to systemd-coredump,
+    // long after the test that crashed it has finished. Renderers inherit
+    // this limit, so a crash is reported at once.
+    const rlimit noCore {.rlim_cur = 0, .rlim_max = 0};
+    setrlimit(RLIMIT_CORE, &noCore);
     // A build machine has no camera, and a capture that never starts would
     // prove nothing about what freezing does to one. Chromium's fake device is
     // a synthetic camera that draws a test pattern, so the page's capture is a

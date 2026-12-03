@@ -122,7 +122,9 @@ packages are not published yet ([#980](https://github.com/villekivela/omaweb/iss
 reached by a link to another site, or by Back or Forward across sites, runs every one of the view's
 scripts, as a reload does, through a patch in the engine series
 ([#988](https://github.com/villekivela/omaweb/issues/988)), and Omaweb needs engine 6.140.0-4 for
-it.
+it. A page that replaces a style sheet it has read only some rules of keeps its renderer, with
+Chromium's own fix in the engine series ([#994](https://github.com/villekivela/omaweb/issues/994)),
+and Omaweb needs engine 6.140.0-5 for it.
 
 What makes Omaweb beta is not yet decided. The milestones are the planned work, not a gate.
 
