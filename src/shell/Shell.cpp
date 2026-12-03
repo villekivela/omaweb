@@ -515,8 +515,6 @@ std::unique_ptr<Shell> Shell::start(
             }
         });
     followAppIcon();
-    // A return to the window after a long time away brings the browser's own
-    // memory back from swap at once rather than a page at a time (#968).
     s.returnPrefetch = std::make_unique<ReturnPrefetch>(QProcessEnvironment::systemEnvironment(),
         QCoreApplication::applicationPid(), thisProcessPrefetchSources());
 #endif

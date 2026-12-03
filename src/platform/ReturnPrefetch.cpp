@@ -1,13 +1,17 @@
 #include "ReturnPrefetch.h"
 
 #include <QCoreApplication>
+#include <QDeadlineTimer>
 #include <QElapsedTimer>
 #include <QEvent>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocalSocket>
+#include <QSet>
+#include <QTimer>
 #include <QWindow>
 
 #include "SystemMotion.h"
@@ -32,9 +36,6 @@ QList<AddressRange> privateAnonymousRanges(QByteArrayView maps)
             || fields.at(4) != "0") {
             continue;
         }
-        // Of the kernel's named mappings only the heap is the process's own
-        // memory: the stack is in use whenever the process runs, and the rest
-        // are the kernel's.
         if (fields.size() > 5 && fields.at(5) != "[heap]") {
             continue;
         }
@@ -93,34 +94,69 @@ qsizetype prefetchSwapped(const PrefetchSources &sources)
     return ranges.size();
 }
 
-std::optional<qint64> hyprlandWorkspaceShown(QByteArrayView eventLine)
+std::optional<HyprlandShown> hyprlandShown(QByteArrayView eventLine)
 {
-    constexpr QByteArrayView shown = "workspacev2>>";
-    if (!eventLine.startsWith(shown)) {
-        return std::nullopt;
+    constexpr QByteArrayView window = "activewindowv2>>";
+    if (eventLine.startsWith(window)) {
+        const auto address = eventLine.sliced(window.size()).toByteArray().trimmed();
+        if (address.isEmpty()) {
+            return std::nullopt;
+        }
+        return HyprlandShown {.workspace = std::nullopt, .window = address};
     }
-    const auto id = eventLine.sliced(shown.size()).toByteArray().split(',').value(0);
-    bool read = false;
-    const auto workspace = id.toLongLong(&read);
-    return read ? std::optional(workspace) : std::nullopt;
+    // A special workspace that closes is announced with no id.
+    for (const QByteArrayView workspace : {"workspacev2>>", "activespecialv2>>"}) {
+        if (!eventLine.startsWith(workspace)) {
+            continue;
+        }
+        const auto id = eventLine.sliced(workspace.size()).toByteArray().split(',').value(0);
+        bool read = false;
+        const auto number = id.toLongLong(&read);
+        if (!read) {
+            return std::nullopt;
+        }
+        return HyprlandShown {.workspace = number, .window = {}};
+    }
+    return std::nullopt;
 }
 
-bool hyprlandShowsProcessOn(QByteArrayView clientsJson, qint64 pid, qint64 workspace)
+bool hyprlandShowsProcess(QByteArrayView clientsJson, qint64 pid, const HyprlandShown &shown)
 {
+    // `j/clients` writes an address with `0x` and the event without it.
+    const auto bare
+        = [](QByteArray address) { return address.startsWith("0x") ? address.sliced(2) : address; };
     const auto clients = QJsonDocument::fromJson(clientsJson.toByteArray()).array();
     for (const auto &value : clients) {
         const auto client = value.toObject();
-        if (client.value(QStringLiteral("pid")).toInteger() == pid
+        if (client.value(QStringLiteral("pid")).toInteger() != pid) {
+            continue;
+        }
+        if (shown.workspace
             && client.value(QStringLiteral("workspace"))
                     .toObject()
                     .value(QStringLiteral("id"))
                     .toInteger()
-                == workspace) {
+                == *shown.workspace) {
+            return true;
+        }
+        if (!shown.window.isEmpty()
+            && bare(client.value(QStringLiteral("address")).toString().toLatin1())
+                == bare(shown.window)) {
             return true;
         }
     }
     return false;
 }
+
+// How long after a pass another sign of a return is taken for the same one.
+// The window's own sign follows the compositor's by the interface thread's
+// way back to its event loop, which is seconds on the busy disk #968 is about;
+// memory that went back to swap in less time than this is not worth reading
+// again.
+constexpr std::chrono::seconds sameReturn {10};
+
+// How long a dropped event socket waits before it is tried again.
+constexpr std::chrono::seconds reconnectAfter {2};
 
 // What runs on the prefetch's own thread.
 class ReturnPrefetch::Worker final : public QObject {
@@ -131,19 +167,22 @@ public:
     }
 
     // One pass per return, however many signs of it arrive: the compositor
-    // and the window can both tell of the same one.
+    // and the window can both tell of the same one, a moment apart. A pass
+    // that found nothing in swap answered no return.
     void pass()
     {
-        using namespace std::chrono_literals;
-        if (m_lastPass.isValid() && m_lastPass.durationElapsed() < 10s) {
+        if (m_lastPass.isValid() && m_lastPass.durationElapsed() < sameReturn) {
             return;
         }
-        m_lastPass.start();
-        prefetchSwapped(m_sources);
+        if (prefetchSwapped(m_sources) > 0) {
+            m_lastPass.start();
+        }
     }
 
-    // Hears Hyprland announce each workspace it puts on show. A socket that is
-    // not there, or that goes, leaves the return to the window's own signs.
+    // Hears Hyprland announce each workspace it puts on show. A socket the
+    // compositor dropped is tried again for as long as it is there, and one
+    // that is gone leaves the return to the window's own signs: a restarted
+    // Hyprland is another instance, under another signature.
     void listen(const QString &events, const QString &requests, qint64 pid)
     {
         m_requests = requests;
@@ -155,20 +194,38 @@ public:
             while ((end = m_pending.indexOf('\n')) >= 0) {
                 const auto line = m_pending.left(end);
                 m_pending.remove(0, end + 1);
-                if (const auto workspace = hyprlandWorkspaceShown(line)) {
-                    workspaceShown(*workspace);
+                if (const auto shown = hyprlandShown(line)) {
+                    cameOnShow(*shown);
                 }
+            }
+        });
+        const auto retry = [this, socket, events] {
+            m_pending.clear();
+            QTimer::singleShot(reconnectAfter, this, [socket, events] {
+                if (socket->state() == QLocalSocket::UnconnectedState
+                    && QFileInfo::exists(events)) {
+                    socket->connectToServer(events);
+                }
+            });
+        };
+        connect(socket, &QLocalSocket::disconnected, this, retry);
+        connect(socket, &QLocalSocket::errorOccurred, this, [socket, retry](auto) {
+            if (socket->state() == QLocalSocket::UnconnectedState) {
+                retry();
             }
         });
         socket->connectToServer(events);
     }
 
 private:
-    // A workspace of no window of this process's is none of its business, and
-    // asking which it is costs the compositor a moment, so it is asked only
-    // while there is something in swap to bring back.
-    void workspaceShown(qint64 workspace)
+    // What came on show may hold no window of this process's, and asking
+    // which costs the compositor a moment, so it is asked only while there is
+    // something in swap to bring back and no pass has just done so.
+    void cameOnShow(const HyprlandShown &shown)
     {
+        if (m_lastPass.isValid() && m_lastPass.durationElapsed() < sameReturn) {
+            return;
+        }
         if (swappedKibibytes(m_sources.status()) <= 0) {
             return;
         }
@@ -182,11 +239,12 @@ private:
         socket.write("j/clients");
         socket.flush();
         QByteArray answer;
-        while (socket.waitForReadyRead(1000)) {
+        QDeadlineTimer deadline(1000);
+        while (!deadline.hasExpired() && socket.waitForReadyRead(int(deadline.remainingTime()))) {
             answer += socket.readAll();
         }
         answer += socket.readAll();
-        if (hyprlandShowsProcessOn(answer, m_pid, workspace)) {
+        if (hyprlandShowsProcess(answer, m_pid, shown)) {
             pass();
         }
     }
@@ -203,10 +261,10 @@ ReturnPrefetch::ReturnPrefetch(
     : QObject(parent)
     , m_worker(new Worker(std::move(sources)))
 {
-    m_thread.setObjectName(QStringLiteral("ReturnPrefetch"));
-    m_worker->moveToThread(&m_thread);
-    connect(&m_thread, &QThread::finished, m_worker, &QObject::deleteLater);
-    m_thread.start();
+    m_thread->setObjectName(QStringLiteral("ReturnPrefetch"));
+    m_worker->moveToThread(m_thread);
+    connect(m_thread, &QThread::finished, m_worker, &QObject::deleteLater);
+    m_thread->start();
     const auto events = hyprlandSocketPath(environment, HyprlandSocket::Events);
     const auto requests = hyprlandSocketPath(environment, HyprlandSocket::Requests);
     if (!events.isEmpty()) {
@@ -222,8 +280,14 @@ ReturnPrefetch::ReturnPrefetch(
 
 ReturnPrefetch::~ReturnPrefetch()
 {
-    m_thread.quit();
-    m_thread.wait();
+    // The kernel may still be reading a pass back from a busy disk, and a
+    // browser on its way out does not wait for it: the thread is left to
+    // finish on its own, and the process's end takes it.
+    m_thread->quit();
+    using namespace std::chrono_literals;
+    if (m_thread->wait(QDeadlineTimer(200ms))) {
+        delete m_thread;
+    }
 }
 
 void ReturnPrefetch::requestPass()
@@ -242,15 +306,19 @@ bool ReturnPrefetch::eventFilter(QObject *watched, QEvent *event)
     if (!window) {
         return false;
     }
-    // A window that loses its exposure is away. The first sign of it coming
-    // back is its activation or its exposure, whichever Qt hands on first.
+    // A window that loses its exposure is away. The first sign of that same
+    // window coming back is its activation or its exposure, whichever Qt
+    // hands on first; another window's, a popup's say, is not the reader's.
     if (type == QEvent::Expose && !window->isExposed()) {
-        m_away = true;
-    } else if (m_away) {
-        m_away = false;
+        m_awayWindows.insert(window);
+        connect(
+            window, &QObject::destroyed, this, &ReturnPrefetch::forgetWindow, Qt::UniqueConnection);
+    } else if (m_awayWindows.remove(window)) {
         requestPass();
     }
     return false;
 }
+
+void ReturnPrefetch::forgetWindow(QObject *window) { m_awayWindows.remove(window); }
 
 } // namespace omaweb

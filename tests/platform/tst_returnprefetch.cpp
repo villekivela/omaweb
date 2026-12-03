@@ -1,6 +1,7 @@
 #include "ReturnPrefetch.h"
 
 #include <QDir>
+#include <QElapsedTimer>
 #include <QGuiApplication>
 #include <QLocalServer>
 #include <QLocalSocket>
@@ -9,6 +10,8 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QThread>
+
+#include <atomic>
 #include <QWindow>
 
 using namespace omaweb;
@@ -97,6 +100,15 @@ public:
 
     bool listened() const { return !m_listeners.isEmpty(); }
 
+    // Closes every listener's connection, as a compositor does that drops it.
+    void drop()
+    {
+        for (auto *socket : std::as_const(m_listeners)) {
+            socket->disconnectFromServer();
+        }
+        m_listeners.clear();
+    }
+
     void announce(const QByteArray &events)
     {
         for (auto *socket : std::as_const(m_listeners)) {
@@ -128,6 +140,12 @@ private slots:
     void leavesMemoryAloneForAWorkspaceWithoutItsWindow();
     void doesNotAskHyprlandWhileNothingIsInSwap();
     void bringsMemoryBackOncePerReturnHeardTwice();
+    void leavesMemoryAloneWhenAnotherWindowCloses();
+    void bringsMemoryBackSoonAfterAReturnThatHadNothingToBring();
+    void listensAgainAfterHyprlandDropsItsSocket();
+    void bringsMemoryBackAsHyprlandFocusesItsWindow();
+    void bringsMemoryBackAsHyprlandShowsTheSpecialWorkspaceOfItsWindow();
+    void doesNotHoldUpTheInterfaceThreadOnItsWayOut();
 };
 
 // What can be in swap of the process's own: its heap and its private anonymous
@@ -152,13 +170,13 @@ void ReturnPrefetchTest::takesThePrivateAnonymousMappingsAndTheHeap()
     const auto ranges = privateAnonymousRanges(maps);
 
     QCOMPARE(ranges.size(), 4);
-    QCOMPARE(ranges.at(3).start, quintptr(0x7f4000000000));
     QCOMPARE(ranges.at(0).start, quintptr(0x55d0c2000000));
     QCOMPARE(ranges.at(0).length, quintptr(0x6000000));
     QCOMPARE(ranges.at(1).start, quintptr(0x7f0000000000));
     QCOMPARE(ranges.at(1).length, quintptr(0x4000000));
     QCOMPARE(ranges.at(2).start, quintptr(0x7f3000000000));
     QCOMPARE(ranges.at(2).length, quintptr(0x200000));
+    QCOMPARE(ranges.at(3).start, quintptr(0x7f4000000000));
 }
 
 // A machine with memory to spare puts nothing of the browser in swap, and a
@@ -302,6 +320,138 @@ void ReturnPrefetchTest::bringsMemoryBackOncePerReturnHeardTwice()
     QTest::qWait(200);
 
     QCOMPARE(advisedSoFar(recorded), 1);
+}
+
+// A popup closing, or a second window hiding, is not the reader coming back:
+// the return is the same window's.
+void ReturnPrefetchTest::leavesMemoryAloneWhenAnotherWindowCloses()
+{
+    Recorded recorded;
+    ReturnPrefetch prefetch(
+        QProcessEnvironment(), QCoreApplication::applicationPid(), recordingSources(recorded));
+    QWindow main;
+    main.resize(120, 80);
+    QWindow other;
+    other.resize(60, 40);
+    QVERIFY(showAndWait(main));
+    QVERIFY(showAndWait(other));
+
+    other.hide();
+    QTRY_VERIFY(!other.isExposed());
+    main.requestActivate();
+    QTRY_VERIFY(main.isActive());
+    QTest::qWait(100);
+
+    QCOMPARE(advisedSoFar(recorded), 0);
+}
+
+// Only a pass that asked for something stands for the return it answered: a
+// return with nothing in swap does not hold back the next one.
+void ReturnPrefetchTest::bringsMemoryBackSoonAfterAReturnThatHadNothingToBring()
+{
+    Recorded recorded;
+    auto swapped = std::make_shared<std::atomic<bool>>(false);
+    auto sources = recordingSources(recorded);
+    sources.status = [swapped] {
+        return QByteArray(*swapped ? "VmSwap:\t  167000 kB\n" : "VmSwap:\t       0 kB\n");
+    };
+    ReturnPrefetch prefetch(QProcessEnvironment(), QCoreApplication::applicationPid(), sources);
+    QWindow window;
+    window.resize(120, 80);
+    QVERIFY(showAndWait(window));
+    window.hide();
+    QTRY_VERIFY(!window.isExposed());
+    QVERIFY(showAndWait(window));
+    QTest::qWait(100);
+    QCOMPARE(advisedSoFar(recorded), 0);
+
+    *swapped = true;
+    window.hide();
+    QTRY_VERIFY(!window.isExposed());
+    QVERIFY(showAndWait(window));
+
+    QTRY_COMPARE(advisedSoFar(recorded), 1);
+}
+
+void ReturnPrefetchTest::listensAgainAfterHyprlandDropsItsSocket()
+{
+    const auto pid = QCoreApplication::applicationPid();
+    FakeHyprland hyprland(pid, 4);
+    Recorded recorded;
+    ReturnPrefetch prefetch(hyprland.environment(), pid, recordingSources(recorded));
+    QTRY_VERIFY(hyprland.listened());
+
+    hyprland.drop();
+    QTRY_VERIFY_WITH_TIMEOUT(hyprland.listened(), 10000);
+    hyprland.announce("workspacev2>>4,4\n");
+
+    QTRY_COMPARE(advisedSoFar(recorded), 1);
+}
+
+// The window can come back without its workspace changing: the reader moves
+// to it on another monitor, where it stood all along without being used.
+void ReturnPrefetchTest::bringsMemoryBackAsHyprlandFocusesItsWindow()
+{
+    const auto pid = QCoreApplication::applicationPid();
+    FakeHyprland hyprland(pid, 4);
+    Recorded recorded;
+    ReturnPrefetch prefetch(hyprland.environment(), pid, recordingSources(recorded));
+    QTRY_VERIFY(hyprland.listened());
+
+    hyprland.announce("activewindowv2>>2\n");
+    QTRY_COMPARE(hyprland.asked, 1);
+    QTest::qWait(100);
+    QCOMPARE(advisedSoFar(recorded), 0);
+
+    hyprland.announce("activewindow>>omaweb,Omaweb\nactivewindowv2>>1\n");
+
+    QTRY_COMPARE(advisedSoFar(recorded), 1);
+}
+
+void ReturnPrefetchTest::bringsMemoryBackAsHyprlandShowsTheSpecialWorkspaceOfItsWindow()
+{
+    const auto pid = QCoreApplication::applicationPid();
+    FakeHyprland hyprland(pid, -98);
+    Recorded recorded;
+    ReturnPrefetch prefetch(hyprland.environment(), pid, recordingSources(recorded));
+    QTRY_VERIFY(hyprland.listened());
+
+    hyprland.announce(
+        "activespecial>>special:magic,eDP-1\nactivespecialv2>>-98,special:magic,eDP-1\n");
+
+    QTRY_COMPARE(advisedSoFar(recorded), 1);
+}
+
+// A browser closing while the kernel reads its memory back does not wait for
+// the reads: the pass is let finish on its own.
+void ReturnPrefetchTest::doesNotHoldUpTheInterfaceThreadOnItsWayOut()
+{
+    auto started = std::make_shared<std::atomic<bool>>(false);
+    PrefetchSources sources {
+        .status = [] { return QByteArray("VmSwap:\t  167000 kB\n"); },
+        .maps
+        = [] { return QByteArray("55d0c2000000-55d0c8000000 rw-p 00000000 00:00 0 [heap]\n"); },
+        .advise =
+            [started](AddressRange) {
+                *started = true;
+                QThread::sleep(std::chrono::seconds(3));
+            },
+    };
+    auto prefetch = std::make_unique<ReturnPrefetch>(
+        QProcessEnvironment(), QCoreApplication::applicationPid(), sources);
+    QWindow window;
+    window.resize(120, 80);
+    QVERIFY(showAndWait(window));
+    window.hide();
+    QTRY_VERIFY(!window.isExposed());
+    QVERIFY(showAndWait(window));
+    QTRY_VERIFY(started->load());
+
+    QElapsedTimer clock;
+    clock.start();
+    prefetch.reset();
+
+    QVERIFY2(clock.elapsed() < 1000, qPrintable(QString::number(clock.elapsed())));
 }
 
 QTEST_MAIN(ReturnPrefetchTest)

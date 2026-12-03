@@ -5,6 +5,7 @@
 #include <QList>
 #include <QObject>
 #include <QProcessEnvironment>
+#include <QSet>
 #include <QThread>
 
 #include <functional>
@@ -18,20 +19,28 @@ struct AddressRange {
 };
 
 // The private anonymous mappings of a `/proc/<pid>/maps` the process can read,
-// the heap among them: what of the process's own memory can be in swap.
+// the heap among them: what of the process's own memory can be in swap. A
+// file's mapping is read back from the file, a shared one is not the process's
+// alone, an unreadable one is address space held in reserve, and of the
+// kernel's named mappings the stack is in use whenever the process runs.
 QList<AddressRange> privateAnonymousRanges(QByteArrayView maps);
 
 // The `VmSwap` of a `/proc/<pid>/status` in KiB: how much of the process's
 // own memory is in swap, 0 when it says nothing.
 qint64 swappedKibibytes(QByteArrayView status);
 
-// The workspace a line from Hyprland's event socket says is now on show, from
-// its `workspacev2>>ID,NAME`.
-std::optional<qint64> hyprlandWorkspaceShown(QByteArrayView eventLine);
+// What a line from Hyprland's event socket says came on show: a workspace,
+// from `workspacev2>>ID,NAME` or a special one's `activespecialv2>>ID,NAME,MON`,
+// or the window given the keyboard, from `activewindowv2>>ADDRESS`.
+struct HyprlandShown {
+    std::optional<qint64> workspace;
+    QByteArray window;
+};
+std::optional<HyprlandShown> hyprlandShown(QByteArrayView eventLine);
 
-// Whether Hyprland's answer to `j/clients` has a window of `pid` on
-// `workspace`.
-bool hyprlandShowsProcessOn(QByteArrayView clientsJson, qint64 pid, qint64 workspace);
+// Whether Hyprland's answer to `j/clients` puts a window of `pid` in what came
+// on show.
+bool hyprlandShowsProcess(QByteArrayView clientsJson, qint64 pid, const HyprlandShown &shown);
 
 // Where a pass reads the process's state from, and how it asks for a range.
 struct PrefetchSources {
@@ -72,6 +81,10 @@ class ReturnPrefetch final : public QObject {
     Q_OBJECT
 
 public:
+    // Listens for a return of a window of `pid`, this process, on the
+    // Hyprland that `environment` names if there is one, and on every window
+    // of the application, through an event filter on it. Each return runs one
+    // pass of `sources` on the prefetch's own thread.
     ReturnPrefetch(const QProcessEnvironment &environment, qint64 pid, PrefetchSources sources,
         QObject *parent = nullptr);
     ~ReturnPrefetch() override;
@@ -84,9 +97,11 @@ private:
 
     void requestPass();
 
-    QThread m_thread;
+    QThread *m_thread = new QThread;
     Worker *m_worker = nullptr;
-    bool m_away = false;
+    void forgetWindow(QObject *window);
+
+    QSet<const QObject *> m_awayWindows;
 };
 
 } // namespace omaweb
