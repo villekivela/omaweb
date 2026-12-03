@@ -324,8 +324,8 @@ private slots:
     void qtHidesElementsAddedAfterLoad_data();
     void qtHidesElementsAddedAfterLoad();
     void qtSurveysOnlyWhatThePageAddsAnew();
-    void qtKeepsThePageAliveAsItsSheetIsWrittenAgainAfterItReadOneRule();
     void qtSaysWhenAPagesRendererEnds();
+    void qtKeepsThePageAliveAsItsSheetIsWrittenAgainAfterItReadOneRule();
     void qtSkipsTheLateSurveyOnAGenerichideSite();
     void qtStartsTheWatchOverOnNavigation();
     void qtRunsScriptletsBeforeThePageRuns();
@@ -528,6 +528,17 @@ QVariantMap inspectorPalette()
 }
 
 } // namespace
+
+// Every test fails when a page's renderer ends abnormally while the test
+// runs, which a check of the page alone can miss: every full run on engine
+// 6.140.0-4 crashed a renderer while all tests passed (#994). A crash after a
+// test's last check is reported only once its view is gone, and so not at all;
+// a test that has to rule one out waits for what would show it. The pattern
+// matches the warning EngineView.qml writes.
+void QtEngineContractTest::init()
+{
+    QTest::failOnWarning(QRegularExpression(QStringLiteral("^The renderer of .* ended")));
+}
 
 void QtEngineContractTest::adaptersExposeSharedContract_data()
 {
@@ -5792,16 +5803,8 @@ void QtEngineContractTest::qtSurveysOnlyWhatThePageAddsAnew()
     QVERIFY(whole.contains(QStringLiteral("burst-99")));
 }
 
-// Every test fails when a page's renderer ends other than as it was asked to.
-// A renderer that crashes does not stop the test that started it: the test
-// may have finished its checks, and a crash after them passed unseen (#994).
-void QtEngineContractTest::init()
-{
-    QTest::failOnWarning(QRegularExpression(QStringLiteral("^The renderer of .* ended")));
-}
-
-// A renderer that ends other than as it was asked to is said in the log, with
-// the page it drew, so a crash is seen even where nothing else looks for it.
+// A renderer that ends abnormally is said in the log, with the page it drew, so
+// a crash is seen even where nothing else looks for it.
 void QtEngineContractTest::qtSaysWhenAPagesRendererEnds()
 {
     QTemporaryDir root;
@@ -5850,12 +5853,15 @@ void QtEngineContractTest::qtKeepsThePageAliveAsItsSheetIsWrittenAgainAfterItRea
     QVERIFY(server.listen(QHostAddress::LocalHost));
     QTemporaryDir root;
     QQmlEngine engine;
+    // The fake's answer with a second rule: a sheet of one rule leaves no rule
+    // unread.
+    const QByteArray oneRule = blockerFakeSource();
+    const QByteArray twoRules
+        = QByteArray(oneRule).replace("return \".ad { display: none !important; }\";",
+            "return \".ad { display: none !important; } .ad-two { display: none !important; }\";");
+    QVERIFY(twoRules != oneRule);
     QQmlComponent blockerComponent(&engine);
-    blockerComponent.setData(
-        blockerFakeSource().replace("return \".ad { display: none !important; }\";",
-            "return \".ad { display: none !important; }"
-            " .ad-two { display: none !important; }\";"),
-        QUrl());
+    blockerComponent.setData(twoRules, QUrl());
     const std::unique_ptr<QObject> blocker(blockerComponent.create());
     QVERIFY2(blocker, qPrintable(blockerComponent.errorString()));
     QQmlComponent component(
@@ -14687,7 +14693,10 @@ int main(int argc, char *argv[])
     // long after the test that crashed it has finished. Renderers inherit
     // this limit, so a crash is reported at once.
     const rlimit noCore {.rlim_cur = 0, .rlim_max = 0};
-    setrlimit(RLIMIT_CORE, &noCore);
+    if (setrlimit(RLIMIT_CORE, &noCore) != 0) {
+        qWarning("Renderers keep their core dumps, so a crash may be reported too late to fail "
+                 "the test that caused it");
+    }
     // A build machine has no camera, and a capture that never starts would
     // prove nothing about what freezing does to one. Chromium's fake device is
     // a synthetic camera that draws a test pattern, so the page's capture is a

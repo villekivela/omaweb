@@ -5206,7 +5206,8 @@ Item {
 
         onRenderProcessTerminated: function (terminationStatus, exitCode) {
             // Said in the log as well, so a crash is seen where nothing else
-            // looks for one, as in the engine's contract tests (#994).
+            // looks for one: the engine's contract tests fail on this text
+            // (#994), so they have to change with it.
             if (terminationStatus !== WebEngineView.NormalTerminationStatus)
                 console.warn("The renderer of " + webView.url + " ended: status "
                              + terminationStatus + ", exit code " + exitCode);
