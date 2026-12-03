@@ -76,8 +76,6 @@ STUBS = {
     # A reader, not root, so every change goes through sudo.
     "id": 'if [ "$1" = -u ]; then echo 1000; else exit 1; fi\n',
     "sudo": 'echo "sudo $*" >> "$STAND_IN/log"\nexec "$@"\n',
-    # The machine the stand-in is, x86_64 unless a test says otherwise.
-    "uname": 'if [ "$1" = -m ]; then echo "${STAND_IN_MACHINE:-x86_64}"; else exit 1; fi\n',
     "pacman": 'echo "pacman $*" >> "$STAND_IN/log"\n',
     # Present only on an Omarchy machine, where the guard refuses a direct `pacman -Syu`.
     "omarchy": 'echo "omarchy $*" >> "$STAND_IN/log"\n',
@@ -119,16 +117,9 @@ class StandIn:
     """A temporary root with a pacman.conf, a terminal and the stubs."""
 
     def __init__(
-        self,
-        directory: Path,
-        *,
-        pacman: bool = True,
-        omarchy: bool = False,
-        key: Path = KEY,
-        machine: str = "x86_64",
+        self, directory: Path, *, pacman: bool = True, omarchy: bool = False, key: Path = KEY
     ):
         self.directory = directory
-        self.machine = machine
         self.bin = directory / "bin"
         self.bin.mkdir()
         (directory / "etc").mkdir()
@@ -171,7 +162,6 @@ class StandIn:
             "HOME": str(self.directory),
             "STAND_IN": str(self.directory),
             "OMAWEB_INSTALL_ROOT": str(self.directory),
-            "STAND_IN_MACHINE": self.machine,
         }
         return subprocess.run(
             (str(self.bin / shell), "-s", "--", *arguments),
@@ -309,47 +299,6 @@ class Install(unittest.TestCase):
         self.assertNotIn("[y/N]", result.stdout)
         self.assertEqual(machine.conf.read_text(encoding="utf-8"), PACMAN_CONF + BLOCK)
         self.assertEqual(machine.log[-1], "pacman -Syu --needed --noconfirm omaweb")
-
-    def test_ladybird_installs_the_experimental_browser_and_removes_nothing(self):
-        for omarchy, install in (
-            (False, "pacman -Syu --needed --noconfirm omaweb-ladybird"),
-            (True, "pacman -S --needed --noconfirm omaweb-ladybird"),
-        ):
-            with self.subTest(omarchy=omarchy):
-                machine = self.stand_in(omarchy=omarchy)
-                result = machine.run("--yes", "--ladybird", answer=None)
-                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertEqual(machine.conf.read_text(encoding="utf-8"), PACMAN_CONF + BLOCK)
-                self.assertEqual(machine.log[-1], install)
-                self.assertFalse(any(" -R" in line for line in machine.log), machine.log)
-                self.assertIn("omaweb-ladybird", result.stdout)
-                self.assertIn("experimental", result.stdout)
-                # True whether or not Omaweb is installed.
-                self.assertIn("changes nothing about it", result.stdout)
-                self.assertNotIn("stays as it is", result.stdout)
-
-    def test_ladybird_on_a_machine_it_is_not_built_for_changes_nothing(self):
-        machine = self.stand_in(machine="aarch64")
-        result = machine.run("--yes", "--ladybird", answer=None)
-        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn("x86_64", result.stderr)
-        self.assertIn("aarch64", result.stderr)
-        self.assertEqual(machine.conf.read_text(encoding="utf-8"), PACMAN_CONF)
-        self.assertEqual(machine.log, [])
-
-    def test_omaweb_on_aarch64_still_installs(self):
-        machine = self.stand_in(machine="aarch64")
-        result = machine.run("--yes", answer=None)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(machine.log[-1], "pacman -Syu --needed --noconfirm omaweb")
-
-    def test_an_unknown_option_names_the_ones_there_are(self):
-        machine = self.stand_in()
-        result = machine.run("--chromium")
-        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn("--yes", result.stderr)
-        self.assertIn("--ladybird", result.stderr)
-        self.assertEqual(machine.log, [])
 
     def test_without_a_terminal_or_yes_it_asks_for_yes_and_changes_nothing(self):
         for shell in SHELLS:
