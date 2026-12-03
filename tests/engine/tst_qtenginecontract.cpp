@@ -537,7 +537,7 @@ QVariantMap inspectorPalette()
 // matches the warning EngineView.qml writes.
 void QtEngineContractTest::init()
 {
-    QTest::failOnWarning(QRegularExpression(QStringLiteral("^The renderer of .* ended")));
+    QTest::failOnWarning(QRegularExpression(QStringLiteral("^A page's renderer ended")));
 }
 
 void QtEngineContractTest::adaptersExposeSharedContract_data()
@@ -5803,8 +5803,9 @@ void QtEngineContractTest::qtSurveysOnlyWhatThePageAddsAnew()
     QVERIFY(whole.contains(QStringLiteral("burst-99")));
 }
 
-// A renderer that ends abnormally is said in the log, with the page it drew, so
-// a crash is seen even where nothing else looks for it.
+// A renderer that ends abnormally is said in the log, so a crash is seen even
+// where nothing else looks for it. It does not name the page, so a private
+// window's pages stay out of the journal.
 void QtEngineContractTest::qtSaysWhenAPagesRendererEnds()
 {
     QTemporaryDir root;
@@ -5823,8 +5824,9 @@ void QtEngineContractTest::qtSaysWhenAPagesRendererEnds()
     QSignalSpy failed(adapter.get(), SIGNAL(rendererFailed(QString)));
     QVERIFY(failed.isValid());
 
-    QTest::ignoreMessage(
-        QtWarningMsg, QRegularExpression(QStringLiteral("^The renderer of chrome://crash ended")));
+    QTest::ignoreMessage(QtWarningMsg,
+        QRegularExpression(
+            QStringLiteral("^A page's renderer ended: status \\d+, exit code -?\\d+$")));
     QVERIFY(adapter->setProperty("currentUrl", QUrl(QStringLiteral("chrome://crash"))));
 
     QTRY_COMPARE_WITH_TIMEOUT(failed.count(), 1, 15000);
