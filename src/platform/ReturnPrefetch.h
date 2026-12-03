@@ -54,8 +54,12 @@ struct PrefetchSources {
 // it does for many pages at once rather than as each is touched.
 PrefetchSources thisProcessPrefetchSources();
 
+// Whether the process has enough in swap for a pass: 4 MiB.
+bool worthAPass(const PrefetchSources &sources);
+
 // One pass: every range of `privateAnonymousRanges` advised, or none while the
-// process has nothing in swap. Returns how many ranges it advised.
+// process has less than `worthAPass` in swap. Returns how many ranges it
+// advised.
 qsizetype prefetchSwapped(const PrefetchSources &sources);
 
 // Brings the browser's own memory back from swap in one go when the reader

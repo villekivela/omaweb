@@ -134,11 +134,13 @@ class ReturnPrefetchTest final : public QObject {
 private slots:
     void takesThePrivateAnonymousMappingsAndTheHeap();
     void doesNothingWhileNothingIsInSwap();
+    void doesNothingWhileLessThanFourMebibytesAreInSwap();
     void asksForEveryRangeWhileSomethingIsInSwap();
     void bringsMemoryBackOffTheInterfaceThreadWhenAWindowReturns();
     void bringsMemoryBackAsHyprlandShowsTheWorkspaceOfItsWindow();
     void leavesMemoryAloneForAWorkspaceWithoutItsWindow();
     void doesNotAskHyprlandWhileNothingIsInSwap();
+    void doesNotAskHyprlandWhileLessThanFourMebibytesAreInSwap();
     void bringsMemoryBackOncePerReturnHeardTwice();
     void leavesMemoryAloneWhenAnotherWindowCloses();
     void bringsMemoryBackSoonAfterAReturnThatHadNothingToBring();
@@ -203,6 +205,28 @@ void ReturnPrefetchTest::doesNothingWhileNothingIsInSwap()
     QCOMPARE(prefetchSwapped(sources), 0);
     QCOMPARE(mapsRead, 0);
     QVERIFY(advised.isEmpty());
+}
+
+// zram keeps a little of almost every process in swap on most machines, and a
+// few pages make no wait worth a pass: below 4 MiB the return is left alone.
+void ReturnPrefetchTest::doesNothingWhileLessThanFourMebibytesAreInSwap()
+{
+    int mapsRead = 0;
+    const PrefetchSources below {
+        .status = [] { return QByteArray("VmSwap:\t    4095 kB\n"); },
+        .maps =
+            [&mapsRead] {
+                ++mapsRead;
+                return QByteArray("55d0c2000000-55d0c8000000 rw-p 00000000 00:00 0 [heap]\n");
+            },
+        .advise = [](AddressRange) { },
+    };
+    QCOMPARE(prefetchSwapped(below), 0);
+    QCOMPARE(mapsRead, 0);
+
+    auto at = below;
+    at.status = [] { return QByteArray("VmSwap:\t    4096 kB\n"); };
+    QCOMPARE(prefetchSwapped(at), 1);
 }
 
 void ReturnPrefetchTest::asksForEveryRangeWhileSomethingIsInSwap()
@@ -289,6 +313,23 @@ void ReturnPrefetchTest::doesNotAskHyprlandWhileNothingIsInSwap()
     Recorded recorded;
     auto sources = recordingSources(recorded);
     sources.status = [] { return QByteArray("VmSwap:\t       0 kB\n"); };
+    ReturnPrefetch prefetch(hyprland.environment(), pid, sources);
+    QTRY_VERIFY(hyprland.listened());
+
+    hyprland.announce("workspacev2>>4,4\n");
+    QTest::qWait(200);
+
+    QCOMPARE(hyprland.asked, 0);
+    QCOMPARE(advisedSoFar(recorded), 0);
+}
+
+void ReturnPrefetchTest::doesNotAskHyprlandWhileLessThanFourMebibytesAreInSwap()
+{
+    const auto pid = QCoreApplication::applicationPid();
+    FakeHyprland hyprland(pid, 4);
+    Recorded recorded;
+    auto sources = recordingSources(recorded);
+    sources.status = [] { return QByteArray("VmSwap:\t    4095 kB\n"); };
     ReturnPrefetch prefetch(hyprland.environment(), pid, sources);
     QTRY_VERIFY(hyprland.listened());
 

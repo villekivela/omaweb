@@ -82,9 +82,17 @@ PrefetchSources thisProcessPrefetchSources()
     };
 }
 
+bool worthAPass(const PrefetchSources &sources)
+{
+    // zram keeps a little of almost every process in swap, and a few pages
+    // read one at a time make no wait a reader would notice.
+    constexpr qint64 floorKibibytes = 4 * 1024;
+    return swappedKibibytes(sources.status()) >= floorKibibytes;
+}
+
 qsizetype prefetchSwapped(const PrefetchSources &sources)
 {
-    if (swappedKibibytes(sources.status()) <= 0) {
+    if (!worthAPass(sources)) {
         return 0;
     }
     const auto ranges = privateAnonymousRanges(sources.maps());
@@ -220,13 +228,13 @@ public:
 private:
     // What came on show may hold no window of this process's, and asking
     // which costs the compositor a moment, so it is asked only while there is
-    // something in swap to bring back and no pass has just done so.
+    // enough in swap for a pass and no pass has just run.
     void cameOnShow(const HyprlandShown &shown)
     {
         if (m_lastPass.isValid() && m_lastPass.durationElapsed() < sameReturn) {
             return;
         }
-        if (swappedKibibytes(m_sources.status()) <= 0) {
+        if (!worthAPass(m_sources)) {
             return;
         }
         QLocalSocket socket;
