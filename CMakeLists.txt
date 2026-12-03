@@ -966,6 +966,8 @@ else()
         src/platform/LinuxSystemNotifier.cpp
         src/platform/LinuxTouchpadHold.cpp
         src/platform/LinuxWindowAppId.cpp
+        src/platform/ReturnPrefetch.cpp
+        src/platform/ReturnPrefetch.h
         src/platform/WindowChrome.cpp
     )
     # `Qt6::GuiPrivate` is here for one call, and `LinuxPortalWindow.cpp` says
@@ -2293,6 +2295,17 @@ if(BUILD_TESTING)
     )
 
     if(UNIX AND NOT APPLE)
+        qt_add_executable(omaweb-return-prefetch-tests tests/platform/tst_returnprefetch.cpp)
+        target_link_libraries(omaweb-return-prefetch-tests PRIVATE
+            omaweb-platform
+            Qt6::Test
+        )
+        omaweb_strict_target(omaweb-return-prefetch-tests)
+        add_test(NAME omaweb-return-prefetch COMMAND omaweb-return-prefetch-tests)
+        set_tests_properties(omaweb-return-prefetch PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        )
+
         # The default browser is read and set by running the desktop's own
         # tools, so the test puts stubs of them first on `PATH`.
         qt_add_executable(omaweb-default-browser-tests tests/platform/tst_defaultbrowser.cpp)
