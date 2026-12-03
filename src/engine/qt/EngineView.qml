@@ -5205,6 +5205,14 @@ Item {
         onRecommendedStateChanged: root.applyPageLifecycle()
 
         onRenderProcessTerminated: function (terminationStatus, exitCode) {
+            // Said in the log as well, so a crash is seen where nothing else
+            // looks for one: the engine's contract tests fail on this text
+            // (#994), so they have to change with it. It leaves the page's
+            // address out, as every log of Omaweb's does, so a private
+            // window's pages stay out of the journal.
+            if (terminationStatus !== WebEngineView.NormalTerminationStatus)
+                console.warn("A page's renderer ended: status " + terminationStatus
+                             + ", exit code " + exitCode);
             // The dialog went with the page that showed it.
             root.forgetAgentDialog();
             root.rendererFailed(qsTr("Renderer stopped with exit code %1").arg(exitCode));
