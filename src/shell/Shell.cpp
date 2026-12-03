@@ -57,6 +57,9 @@
 #include "StartupPhases.h"
 #include "StoredFaviconProvider.h"
 #include "SyncLauncher.h"
+#if defined(Q_OS_LINUX)
+#include "ReturnPrefetch.h"
+#endif
 #include "SystemClipboard.h"
 #include "SystemMotion.h"
 #include "SystemNotifier.h"
@@ -151,6 +154,9 @@ public:
     std::unique_ptr<InputMethodReport> inputMethod;
     std::unique_ptr<LocaleReport> localeReport;
     std::unique_ptr<AppIconLauncher> appIcon;
+#if defined(Q_OS_LINUX)
+    std::unique_ptr<ReturnPrefetch> returnPrefetch;
+#endif
     std::unique_ptr<WindowManager> windowManager;
     std::unique_ptr<SyncLauncher> syncLauncher;
     std::unique_ptr<ProblemRecording> problemRecording;
@@ -509,6 +515,10 @@ std::unique_ptr<Shell> Shell::start(
             }
         });
     followAppIcon();
+    // A return to the window after a long time away brings the browser's own
+    // memory back from swap at once rather than a page at a time (#968).
+    s.returnPrefetch = std::make_unique<ReturnPrefetch>(QProcessEnvironment::systemEnvironment(),
+        QCoreApplication::applicationPid(), thisProcessPrefetchSources());
 #endif
     s.windowManager = std::make_unique<WindowManager>(configRoot, config.privateWindowsAvailable);
     const auto syncModulePath = QFileInfo::exists(config.syncModulePath)
