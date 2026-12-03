@@ -13,8 +13,9 @@ helper-process sandbox is Ladybird's and is not touched.
 
 The build is from source only: `packaging/ladybird/PKGBUILD` is the recipe for the engine package
 (Ladybird at the pinned tag with the bridge added) and the browser package, and `makepkg` builds
-both. The packages are built by hand and published through the `Publish the engine` workflow, for
-`x86_64` only, as [the development guide](../../../docs/development.md) describes.
+both. The packages are not published yet, and the install script does not offer them. When they are,
+they are built by hand and published through the `Publish the engine` workflow, for `x86_64` only,
+as [the development guide](../../../docs/development.md) describes.
 
 The tests that need no Ladybird run with the `ladybird` preset and a fake `PageBackend`
 (`tst_ladybirdengineview.cpp`). The tests that drive the real Hub and WebContent

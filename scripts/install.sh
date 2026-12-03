@@ -3,10 +3,6 @@
 #
 #   curl -fsSL https://omaweb.app/install | sh
 #   curl -fsSL https://omaweb.app/install | sh -s -- --yes
-#   curl -fsSL https://omaweb.app/install | sh -s -- --ladybird
-#
-# --ladybird installs omaweb-ladybird, the experimental build on the Ladybird engine, which runs
-# beside Omaweb and keeps its own Spaces and settings.
 #
 # It says what it will change, asks once, and then makes the README's manual steps with sudo: the
 # [omaweb] block in /etc/pacman.conf, the signing key into pacman's keyring, and the package. On
@@ -55,25 +51,16 @@ on_omarchy() {
 
 main() {
     yes=no
-    package=omaweb
-    name=Omaweb
     for argument in "$@"; do
         case $argument in
         --yes) yes=yes ;;
-        --ladybird) package=omaweb-ladybird name=omaweb-ladybird ;;
-        *) fail "unknown option $argument; the options are --yes and --ladybird" ;;
+        *) fail "unknown option $argument; the one option is --yes" ;;
         esac
     done
 
     if ! command -v pacman >/dev/null 2>&1; then
         fail "this installs from a pacman repository, and this system has no pacman." \
             "it needs Arch Linux or a distribution built on it, such as Omarchy."
-    fi
-
-    # The Ladybird variant is published for x86_64 only. Without this a reader elsewhere would have
-    # pacman.conf and the keyring changed for a package the repository does not serve them.
-    if [ "$package" = omaweb-ladybird ] && [ "$(uname -m)" != x86_64 ]; then
-        fail "omaweb-ladybird is built for x86_64 only, and this machine is $(uname -m)."
     fi
 
     for tool in curl gpg; do
@@ -103,12 +90,7 @@ main() {
             "nothing was changed. Report this at https://github.com/villekivela/omaweb/issues."
     fi
 
-    if [ "$package" = omaweb-ladybird ]; then
-        say "This installs omaweb-ladybird, the experimental Omaweb on the Ladybird engine. It runs"
-        say "beside Omaweb and changes nothing about it. It will:"
-    else
-        say "This installs Omaweb. It will:"
-    fi
+    say "This installs Omaweb. It will:"
     say ""
     if has_block; then
         say "1. Leave $CONF as it is: it already has an [omaweb] section."
@@ -125,14 +107,14 @@ main() {
     say ""
     if on_omarchy; then
         say "3. Upgrade the whole system with Omarchy's own updater, which its pacman hook requires, then"
-        say "   install $name from the databases it has just synced, taking pacman's default"
+        say "   install Omaweb from the databases it has just synced, taking pacman's default"
         say "   answer to anything it would ask:"
         say "     omarchy update -y    (-y: the question above stands in for Omarchy's own)"
-        say "     pacman -S --needed --noconfirm $package"
+        say "     pacman -S --needed --noconfirm omaweb"
     else
-        say "3. Upgrade the whole system and install $name, taking pacman's default answer to"
+        say "3. Upgrade the whole system and install Omaweb, taking pacman's default answer to"
         say "   anything it would ask:"
-        say "     pacman -Syu --needed --noconfirm $package"
+        say "     pacman -Syu --needed --noconfirm omaweb"
     fi
     say ""
 
@@ -174,11 +156,11 @@ main() {
         # keyrings and migrates. It runs as the reader and asks sudo itself. The databases it has
         # just synced make this install a full upgrade's tail, not a partial upgrade.
         omarchy update -y </dev/null
-        $as_root pacman -S --needed --noconfirm "$package" </dev/null
-        say "$name is installed. omarchy update keeps it current."
+        $as_root pacman -S --needed --noconfirm omaweb </dev/null
+        say "Omaweb is installed. omarchy update keeps it current."
     else
-        $as_root pacman -Syu --needed --noconfirm "$package" </dev/null
-        say "$name is installed. sudo pacman -Syu keeps it current."
+        $as_root pacman -Syu --needed --noconfirm omaweb </dev/null
+        say "Omaweb is installed. sudo pacman -Syu keeps it current."
     fi
 }
 

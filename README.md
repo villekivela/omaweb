@@ -106,29 +106,6 @@ cd omaweb/packaging
 makepkg -si
 ```
 
-### The Ladybird variant
-
-An experimental build of Omaweb runs on the [Ladybird](https://ladybird.org) engine instead of
-QtWebEngine. It is its own package, `omaweb-ladybird`, which installs beside `omaweb` and runs at
-the same time: it has its own launcher entry, its own Spaces and settings in
-`~/.config/omaweb-ladybird`, and its own Agent socket, so installing it changes nothing about
-Omaweb. It is built for `x86_64` only, and the install script refuses any other machine.
-
-```sh
-curl -fsSL https://omaweb.app/install | sh -s -- --ladybird
-```
-
-With the repository added as above, `sudo pacman -S omaweb-ladybird` is the same install by hand. It
-pulls in `omaweb-ladybird-engine`, Ladybird at one pinned release. To build both from the checkout:
-
-```sh
-cd omaweb/packaging/ladybird
-makepkg -si
-```
-
-Ladybird's build fetches its own dependencies, so it needs the network and takes a long while. Most
-of Omaweb's features that depend on the engine are off in this build, and Settings says which.
-
 Install `fcitx5-qt` if you use an input method. Omarchy configures Qt applications to use `fcitx`
 but does not install the Qt plugin.
 
