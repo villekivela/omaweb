@@ -923,9 +923,10 @@ signals:
     void addressAwaitChanged();
     // The address a Space waited for answered, and this tab is loading it.
     void awaitedAddressLoaded(const QString &spaceId, const QString &tabId);
-    // A tab of a Space that is not on show was closed or given a new address
-    // behind the page that Space is holding frozen. The page goes, so the tab
-    // loads from its saved address when the Space is next shown.
+    // A tab's page goes while the window holds it as an away Space's: the tab
+    // was closed, put away or given a new address in a Space that is not on
+    // show, or put away by the switch that brings its Space back. The tab loads
+    // from its saved address when it is next shown.
     void awayTabDiscarded(const QString &tabId);
 
 private:
@@ -1218,6 +1219,10 @@ private:
     // Space they belong to change at different moments: the list is composed
     // once the switch is done, so a Tab window never reads as gone mid-way.
     bool m_holdTabWindows = false;
+    // Set while a Space switch puts away the arriving Space's unused tabs. The
+    // window still holds that Space's pages as an away Space's, so no row is
+    // there to take a put-away tab's page with it.
+    bool m_arrivingSpacePagesHeld = false;
     // The away Tab windows whose page is loading, so a finished load is
     // recorded once.
     QSet<QString> m_awayTabWindowLoads;

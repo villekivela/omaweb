@@ -9255,6 +9255,97 @@ TestCase {
         control.destroy();
     }
 
+    // An Agent tab that was on show when its Space went away is a page nobody
+    // is looking at once the Agent lets go: hidden and stopped, not shown in a
+    // Space that is away (#996).
+    function test_anAgentTabOnShowWhenItsSpaceLeftStopsWhenTheAgentLetsGo() {
+        const engineLoader = findChild(window.contentItem, "engineLoader");
+        const control = agentControlComponent.createObject(testCase);
+        engineLoader.agentControl = control;
+
+        const personalSpaceId = browser.activeSpaceId;
+        const agentEngine = openPage("https://agent-on-show.example/");
+        const agentTabId = browser.activeTabId;
+        const tabs = {};
+        tabs[agentTabId] = {
+            "tabId": agentTabId,
+            "spaceId": personalSpaceId,
+            "url": "https://agent-on-show.example/"
+        };
+        control.tabs = tabs;
+        control.agentTabIds = [agentTabId];
+        control.agentTabsChanged();
+
+        const workSpaceId = browser.createSpace("Agent on show");
+        verify(browser.switchSpace(workSpaceId));
+        settleSpace();
+        compare(agentEngine.opacity, 0);
+        tryCompare(agentEngine, "pageFrozen", false);
+
+        control.agentTabIds = [];
+        control.agentTabsChanged();
+        const hidden = !agentEngine.visible;
+        const stopped = agentEngine.pageFrozen;
+
+        engineLoader.agentControl = window.agentControlSource;
+        verify(browser.switchSpace(personalSpaceId));
+        settleSpace();
+        verify(browser.deleteSpace(workSpaceId, "Agent on show"));
+        tryCompare(engineLoader, "item", agentEngine);
+        verify(agentEngine.visible);
+        compare(agentEngine.opacity, 1);
+        tryCompare(agentEngine, "pageFrozen", false);
+        browser.closeTab(agentTabId);
+        control.destroy();
+        verify(hidden);
+        verify(stopped);
+    }
+
+    // The engine works out whether a hidden page may stop when the page is
+    // hidden, and an Agent's session holding it then keeps it running after
+    // the session goes. The Agent lets go of a page before it is hidden, so the
+    // page stops as any other (#996).
+    function test_aHiddenAgentTabStopsOnceItsAgentLetsGo() {
+        const engineLoader = findChild(window.contentItem, "engineLoader");
+        const control = agentControlComponent.createObject(testCase);
+        engineLoader.agentControl = control;
+
+        const agentEngine = openPage("https://agent-lets-go.example/");
+        const agentTabId = browser.activeTabId;
+        const tabs = {};
+        tabs[agentTabId] = {
+            "tabId": agentTabId,
+            "spaceId": browser.activeSpaceId,
+            "url": "https://agent-lets-go.example/"
+        };
+        control.tabs = tabs;
+        control.agentTabIds = [agentTabId];
+        control.agentTabsChanged();
+        browser.openInput("https://agent-lets-go-reader.example/", true);
+        tryVerify(function () {
+            return engineLoader.item !== null && engineLoader.item !== agentEngine;
+        });
+        verify(agentEngine.visible);
+        verify(agentEngine.agentOwned);
+
+        let ownedWhenHidden = null;
+        const noteHidden = function () {
+            if (!agentEngine.visible)
+                ownedWhenHidden = agentEngine.agentOwned;
+        };
+        agentEngine.visibleChanged.connect(noteHidden);
+        control.agentTabIds = [];
+        control.agentTabsChanged();
+        agentEngine.visibleChanged.disconnect(noteHidden);
+        const stopped = agentEngine.pageFrozen;
+
+        engineLoader.agentControl = window.agentControlSource;
+        browser.closeTab(agentTabId);
+        control.destroy();
+        compare(ownedWhenHidden, false);
+        verify(stopped);
+    }
+
     // The core's report of what each Agent tab's Agent is doing, with the
     // Agent rules the page area hears.
     Component {
@@ -11218,6 +11309,40 @@ TestCase {
         verify(released);
         verify(row !== null);
         compare(putAway, 0);
+    }
+
+    // A tab that went unused while its Space was away is put away as the Space
+    // comes back, and its page goes with it rather than staying behind with no
+    // row to answer for it (#996).
+    function test_aTabPutAwayAsItsSpaceReturnsTakesItsPage() {
+        const engineHost = findChild(window.contentItem, "engineLoader");
+        browser.putAwayUnusedTabs();
+        const home = browser.activeSpaceId;
+        const spaceId = browser.createSpace("Put away on return");
+        verify(browser.switchSpace(spaceId));
+        const lastWeek = Date.now() - 7 * 24 * 3600 * 1000;
+        browser.setNowForTests(lastWeek);
+        browser.openInput("https://put-away-on-return.example/", false);
+        const unused = browser.activeTabId;
+        browser.openInput("https://put-away-on-return-reading.example/", true);
+        wait(0);
+        verify(engineHost.engines[unused] !== undefined);
+        verify(browser.switchSpace(home));
+        settleSpace();
+        verify(engineHost.engines[unused] !== undefined);
+
+        browser.setNowForTests(lastWeek + 24 * 3600 * 1000);
+        verify(browser.switchSpace(spaceId));
+        browser.setNowForTests(0);
+        settleSpace();
+        const putAway = browser.putAwayTabs.length;
+        const orphaned = engineHost.engines[unused] !== undefined;
+        browser.dismissPutAwayNotice();
+        verify(browser.switchSpace(home));
+        settleSpace();
+        verify(browser.deleteSpace(spaceId, "Put away on return"));
+        compare(putAway, 1);
+        verify(!orphaned);
     }
 
     // The list moves a row rather than building it again, so what a row holds, the Sidebar cursor
