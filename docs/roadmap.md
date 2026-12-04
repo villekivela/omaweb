@@ -107,24 +107,36 @@ last on show ([#961](https://github.com/villekivela/omaweb/issues/961)), and Oma
 6.140.0-2 for it. A link opened while the browser is slow to answer waits for it rather than
 starting a second browser ([#967](https://github.com/villekivela/omaweb/issues/967)).
 
-[v0.24.0](https://github.com/villekivela/omaweb/milestone/26) shipped on 2026-11-27. Page darkening
-draws a page dark by each colour's role, background, text or border, in the Browser theme's own
-colours, rather than inverting it, through a patch in the engine series
+[v0.24.0](https://github.com/villekivela/omaweb/releases/tag/v0.24.0) shipped on 2026-11-27. Page
+darkening draws a page dark by each colour's role, background, text or border, in the Browser
+theme's own colours, rather than inverting it, through a patch in the engine series
 ([#975](https://github.com/villekivela/omaweb/issues/975)), after the research in
 [#973](https://github.com/villekivela/omaweb/issues/973), and Omaweb needs engine 6.140.0-3 for it.
 The groundwork for an experimental Omaweb on Ladybird keeps its build apart from the Qt one and
 gives it its own data ([#7](https://github.com/villekivela/omaweb/issues/7)), and the Omarchy kit
 catches up with quattro ([#972](https://github.com/villekivela/omaweb/issues/972)).
 
-[v0.25.0](https://github.com/villekivela/omaweb/milestone/27) is the release in progress. It builds
-the Ladybird adapter, and `omaweb-ladybird` runs pages beside `omaweb` when built from source; its
-packages are not published yet ([#980](https://github.com/villekivela/omaweb/issues/980)). A page
-reached by a link to another site, or by Back or Forward across sites, runs every one of the view's
-scripts, as a reload does, through a patch in the engine series
-([#988](https://github.com/villekivela/omaweb/issues/988)), and Omaweb needs engine 6.140.0-4 for
-it. A page that replaces a style sheet it has read only some rules of keeps its renderer, with
-Chromium's own fix in the engine series ([#994](https://github.com/villekivela/omaweb/issues/994)),
-and Omaweb needs engine 6.140.0-5 for it.
+[v0.25.0](https://github.com/villekivela/omaweb/releases/tag/v0.25.0) shipped on 2026-12-03. It
+builds the Ladybird adapter, and `omaweb-ladybird` runs pages beside `omaweb` when built from
+source; its packages are not published yet, because heavy pages run slowly and several features are
+missing ([#980](https://github.com/villekivela/omaweb/issues/980)). Returning to Omaweb under memory
+pressure no longer freezes its window for seconds
+([#968](https://github.com/villekivela/omaweb/issues/968)). A page reached by a link to another
+site, or by Back or Forward across sites, runs every one of the view's scripts, as a reload does,
+through a patch in the engine series ([#988](https://github.com/villekivela/omaweb/issues/988)). A
+page that replaces a style sheet it has read only some rules of keeps its renderer, with Chromium's
+own fix in the engine series ([#994](https://github.com/villekivela/omaweb/issues/994)), and Omaweb
+needs engine 6.140.0-5 for both.
+
+[v0.26.0](https://github.com/villekivela/omaweb/milestone/29) is the release in progress, for Spaces
+the reader is not using. Three faults that leave an away Space's pages alive or running are fixed
+first ([#996](https://github.com/villekivela/omaweb/issues/996)). Then Unload Space releases every
+page of a Space at once, and Settings and Telemetry show what each Space holds in memory, swap
+included ([#997](https://github.com/villekivela/omaweb/issues/997)), which follows #996 because both
+change how the engine host freezes and releases pages. Omaweb exits with an error rather than
+crashing when the kit's QML fails to load
+([#982](https://github.com/villekivela/omaweb/issues/982)), and the Omarchy kit catches up with
+quattro ([#987](https://github.com/villekivela/omaweb/issues/987)).
 
 What makes Omaweb beta is not yet decided. The milestones are the planned work, not a gate.
 
