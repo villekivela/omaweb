@@ -445,8 +445,9 @@ public:
     Q_INVOKABLE void unloadFolder(const QString &folderId);
     // Releases every page of the Space, Pinned and Folder tabs and the tab an
     // away Space will show included, but what the reader is using: the tab on
-    // show, Keep active, a tab making sound, the inspected tab, a Tab window's
-    // tab and an Agent's tab. Refused in a Private window.
+    // show and the one beside it, Keep active, a tab making sound, the
+    // inspected tab, a Tab window's tab, a row being dragged and an Agent's
+    // tab. Refused in a Private window.
     Q_INVOKABLE void unloadSpace(const QString &spaceId);
     // Moves the Folder whole to the end of that Space's block. As with a tab,
     // asking first is about the page on show, and a Tab window stays behind.

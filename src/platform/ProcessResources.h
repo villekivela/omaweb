@@ -26,7 +26,7 @@ public:
     bool available() const;
 
     // Bytes in RAM and in swap, or zero where the platform cannot say and for
-    // a process that is not there — a page with no renderer costs nothing, and
+    // a process that is not there. A page with no renderer costs nothing, and
     // reporting a made-up number would be worse than reporting none.
     Q_INVOKABLE qint64 memoryBytes(qint64 pid) const;
 };

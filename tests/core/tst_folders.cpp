@@ -1211,6 +1211,8 @@ void FoldersTest::unloadingTheSpaceOnShowReleasesPinsAndSparesWhatIsInUse()
     controller->setAgentTabIds({agent});
     const auto inspected = open(*controller, "inspected");
     controller->toggleDeveloperTools();
+    const auto dragged = open(*controller, "dragged");
+    controller->setDraggedTab(dragged);
     const auto left = open(*controller, "left");
     const auto right = open(*controller, "right");
     controller->activateTab(left);

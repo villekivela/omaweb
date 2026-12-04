@@ -3360,11 +3360,14 @@ void BrowserController::unloadSpace(const QString &spaceId)
     // An away Space shows nothing, so its active tab goes with the rest and
     // loads again when the Space is back.
     const QStringList shown = onShow ? QStringList {m_activeTabId, tabBesideId()} : QStringList {};
+    // Not `tabInUse`: that keeps every Pinned tab, a split's tab and the
+    // Space's active tab, which are what the reader asked to release.
     QStringList released;
     for (const auto &tab : onShow ? m_tabs.items() : m_store->loadTabs(spaceId)) {
         const auto audible = onShow ? tab.audible : m_livePageStates.value(tab.id).audible;
         if (isBlank(tab.url) || shown.contains(tab.id) || tab.keepActive || tab.poppedOut || audible
-            || m_agentTabIds.contains(tab.id) || tab.id == m_developerToolsTabId) {
+            || m_agentTabIds.contains(tab.id) || tab.id == m_developerToolsTabId
+            || tab.id == m_draggedTabId) {
             continue;
         }
         released.append(tab.id);

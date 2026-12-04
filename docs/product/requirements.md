@@ -34,10 +34,11 @@ contract for a capability, the variant reports that capability off
   its place, its Pinned state and its Folder, and its page loads again when it next comes on show,
   as a restored tab does, so scroll position and page state are lost. It spares the tab on show and
   the one beside it, Keep active, a tab in a Tab window, a tab making sound, the tab Developer tools
-  are attached to and an Agent's tab while the Agent is attached. The command list's Spaces group
-  offers Unload Space for the Space on show and Unload with each other Space's name, so an away
-  Space is released without switching to it. Each Space's row in Settings has an Unload button and
-  shows what the Space's pages hold, such as "3 pages · 1.2 GB". A Private window offers neither.
+  are attached to, a row being dragged and an Agent's tab while the Agent is attached. The command
+  list's Spaces group offers Unload Space for the Space on show and Unload with each other Space's
+  name, so an away Space is released without switching to it. Each Space's row in Settings has an
+  Unload button and shows what the Space's pages hold, such as "3 pages · 1.2 GB". A Private window
+  offers neither.
 - What a page holds is its renderer's memory in RAM and in swap: its proportional set size, which
   counts the engine's shared libraries for its share rather than once per renderer, plus `VmSwap`. A
   renderer drawing several of a Space's pages is counted once. A released page, and a page whose
