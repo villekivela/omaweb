@@ -13688,6 +13688,7 @@ TestCase {
         const keptTabId = browser.activeTabId;
         browser.toggleActivePinned();
         verify(browser.setTabKeepActive(keptTabId, true));
+        engineLoader.engines[keptTabId].renderProcessPid = testProcessId;
 
         const workSpaceId = browser.createSpace("Listed");
         verify(browser.switchSpace(workSpaceId));
@@ -13698,6 +13699,8 @@ TestCase {
         verify(listed !== null);
         verify(listed.note.indexOf("Personal") >= 0);
         verify(listed.note.indexOf("Keep active") >= 0);
+        // What it holds is the same figure a Space's row shows (#997).
+        verify(/ · [0-9.]+ (MB|GB)$/.test(listed.note), listed.note);
 
         // Stopping it from the list is the same decision as the row's own, made
         // about a tab in a Space that is not on show.
