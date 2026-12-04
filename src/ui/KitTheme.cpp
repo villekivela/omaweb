@@ -159,7 +159,9 @@ void KitTheme::rereadKitSources()
 
 void KitTheme::apply()
 {
-    if (m_applying) {
+    // A change to the reader's font settings arrives here even when the kit's module did not
+    // load and its singletons are missing (#982).
+    if (m_applying || !m_color || !m_style) {
         return;
     }
     m_applying = true;
