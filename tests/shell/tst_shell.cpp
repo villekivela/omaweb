@@ -6,6 +6,7 @@
 #include <QPointer>
 #include <QQmlApplicationEngine>
 #include <QRegularExpression>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
 
@@ -44,6 +45,7 @@ class ShellTest final : public QObject {
 private slots:
     void destroysTheQmlEngineBeforeExecReturns();
     void exitsWithAnErrorWhenTheKitFailsToLoad();
+    void exitsWithAnErrorWhenTheMainQmlFailsToLoad();
 };
 
 void ShellTest::destroysTheQmlEngineBeforeExecReturns()
@@ -86,6 +88,32 @@ void ShellTest::exitsWithAnErrorWhenTheKitFailsToLoad()
     // The desktop's text scaling arrives from the portal while the failed load's exit is still
     // queued, which is what reached the kit's missing singletons.
     shell->fontSettings().setDesktopTextScaling(2.0);
+    // 99 is a failed load that never ended the browser.
+    QTimer::singleShot(
+        std::chrono::seconds(10), QCoreApplication::instance(), [] { QCoreApplication::exit(99); });
+    QCOMPARE(shell->exec(), 1);
+}
+
+void ShellTest::exitsWithAnErrorWhenTheMainQmlFailsToLoad()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QFile main(directory.filePath(QStringLiteral("Main.qml")));
+    QVERIFY(main.open(QIODevice::WriteOnly));
+    main.write("import QtQuick\n\nItem {\n");
+    main.close();
+    auto configuration = testConfiguration();
+    configuration.mainQmlUrl = QUrl::fromLocalFile(main.fileName()).toString();
+
+    int exitCode = 0;
+    const auto shell
+        = omaweb::Shell::start(*qobject_cast<QGuiApplication *>(QCoreApplication::instance()),
+            std::move(configuration), exitCode);
+    QVERIFY(shell);
+    QTest::ignoreMessage(QtWarningMsg,
+        QRegularExpression(QRegularExpression::escape(main.fileName()) + QStringLiteral(":\\d+")));
+    QVERIFY(!shell->load());
+
     QTimer::singleShot(
         std::chrono::seconds(10), QCoreApplication::instance(), [] { QCoreApplication::exit(99); });
     QCOMPARE(shell->exec(), 1);
