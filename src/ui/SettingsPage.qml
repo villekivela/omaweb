@@ -197,6 +197,9 @@ Rectangle {
     // costs. A retained tab is a renderer the reader cannot see, so the browser
     // has to be able to show them the whole list.
     property var retainedTabs: []
+    // What each Space's pages hold, by Space: how many pages have a renderer
+    // and the bytes those renderers hold in RAM and in swap.
+    property var spaceMemory: ({})
     property var enginePresets: []
     // A selection, not a setting: nothing is cleared until the dialog these
     // arguments belong to is confirmed (ADR 0031). It is remembered anyway,
@@ -431,8 +434,20 @@ Rectangle {
         if (!(bytes > 0))
             return qsTr("size unavailable");
         const megabytes = bytes / (1024 * 1024);
+        if (megabytes >= 1024)
+            return qsTr("%1 GB").arg(Math.round(megabytes / 1024 * 10) / 10);
         return qsTr("%1 MB").arg(megabytes >= 100 ? Math.round(megabytes) : Math.round(megabytes
                                                                                        * 10) / 10);
+    }
+
+    // A Space's pages and what they hold, such as "3 pages · 1.2 GB", or
+    // nothing for a Space that holds no page.
+    function spaceMemoryNote(spaceId) {
+        const held = root.spaceMemory[spaceId];
+        if (!held || !(held.pages > 0))
+            return "";
+        const pages = held.pages === 1 ? qsTr("1 page") : qsTr("%1 pages").arg(held.pages);
+        return pages + " · " + root.resourceLabel(held.bytes);
     }
 
     signal closed
@@ -446,6 +461,7 @@ Rectangle {
     signal problemReportRequested
     signal downloadForgotten(int row)
     signal retainedTabReleased(string tabId)
+    signal spaceUnloadRequested(string spaceId)
     signal syncCodeCopied(string notice)
     signal syncConsentRequested(url url)
     signal syncConnectionFailed(string title, string detail)
@@ -1273,7 +1289,7 @@ Rectangle {
                                                                                             ? qsTr("Developer tools") :
                                                                                               qsTr("Keep active")))
                                       + " · " + (modelData.running ? root.resourceLabel(
-                                                                         modelData.residentBytes) :
+                                                                         modelData.memoryBytes) :
                                                                      qsTr("not running"))
 
                                 // A Tab window's tab stops when its window is
@@ -3643,7 +3659,8 @@ Rectangle {
                                 colors: root.colors
                                 title: spaceName
                                 note: [active ? qsTr("Current Space") : "", root.projectNote(
-                                        project)].filter(function (line) {
+                                        project), root.spaceMemoryNote(spaceId)].filter(function (
+                                            line) {
                                             return line.length > 0;
                                         }).join("\n")
                                 height: Math.max(implicitHeight, spaceActions.implicitHeight
@@ -3653,11 +3670,11 @@ Rectangle {
                                     id: spaceActions
                                     width: Math.min(pane.width * 0.7, (spaceSwatches.visible
                                                                        ? spaceSwatches.width : 0)
-                                                    + renameSpace.width + deleteSpace.width
-                                                    + moveSpaceUp.width + moveSpaceDown.width
-                                                    + spacing * 4 + (forgetProject.visible
-                                                                     ? forgetProject.width
-                                                                       + spacing : 0))
+                                                    + unloadSpace.width + renameSpace.width
+                                                    + deleteSpace.width + moveSpaceUp.width
+                                                    + moveSpaceDown.width + spacing * 5 + (
+                                                        forgetProject.visible ? forgetProject.width
+                                                                                + spacing : 0))
                                     spacing: Style.spacing.sm
 
                                     // The six colours a Space may be drawn in,
@@ -3727,6 +3744,18 @@ Rectangle {
                                                 }
                                             }
                                         }
+                                    }
+
+                                    // Releases the Space's pages now, as a
+                                    // Folder's Unload tabs does its own.
+                                    ActionButton {
+                                        id: unloadSpace
+                                        objectName: "unloadSpace-" + spaceRow.spaceId
+                                        colors: root.colors
+                                        label: qsTr("Unload", "verb: release a Space's pages")
+                                        accessibleName: qsTr("Unload %1").arg(spaceRow.spaceName)
+                                        enabled: root.spaceMemoryNote(spaceRow.spaceId).length > 0
+                                        onClicked: root.spaceUnloadRequested(spaceRow.spaceId)
                                     }
 
                                     ActionButton {

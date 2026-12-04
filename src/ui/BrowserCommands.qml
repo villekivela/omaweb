@@ -134,6 +134,10 @@ QtObject {
             return window.takeOverSpace();
         case "delete-space":
             return window.requestDeleteSpace();
+            // A named Space, or the one on show.
+        case "unload-space":
+            window.unloadSpace(typeof argument === "string" ? argument : browser.activeSpaceId);
+            return true;
         case "toggle-sidebar":
             window.sidebarCollapsed = !window.sidebarCollapsed;
             return true;
@@ -445,6 +449,11 @@ QtObject {
                                                  title: qsTr("Delete Space"),
                                                  requires: "several-spaces"
                                              },
+                                             "unload-space": {
+                                                 group: "spaces",
+                                                 title: qsTr("Unload Space"),
+                                                 requires: "reader-spaces"
+                                             },
                                              "toggle-sidebar": {
                                                  group: "interface",
                                                  title: qsTr("Hide or show the sidebar")
@@ -714,6 +723,8 @@ QtObject {
             // no Spaces to delete.
         case "several-spaces":
             return !window.privateWindow && browser.spaces.rowCount() > 1;
+        case "reader-spaces":
+            return !window.privateWindow;
             // Marking is done from the sidebar's rows, on an ordinary row.
         case "sidebar-cursor":
             return window.sidebarHoldsKeyboard;
@@ -783,8 +794,9 @@ QtObject {
                                          === "keep-tab-active" || command === "select-space"
                                          || command === "next-space" || command === "new-space"
                                          || command === "take-over-space" || command
-                                         === "delete-space" || command === "ask" || command
-                                         === "pop-out-tab" || command === "put-back-tab" || command
+                                         === "delete-space" || command === "unload-space"
+                                         || command === "ask" || command === "pop-out-tab"
+                                         || command === "put-back-tab" || command
                                          === "toggle-tab-window-strip" || command
                                          === "new-folder")) {
                 continue;
@@ -797,6 +809,27 @@ QtObject {
                           command: command,
                           argument: -1
                       });
+        }
+
+        // Unload Space reaches an away Space by name, so it is released
+        // without switching to it.
+        if (!window.privateWindow) {
+            const spaces = browser.spaces;
+            for (let row = 0; row < spaces.rowCount(); ++row) {
+                const index = spaces.index(row, 0);
+                if (spaces.data(index, Qt.UserRole + 4))
+                    continue;
+                list.push({
+                              group: "spaces",
+                              title: qsTr("Unload %1",
+                                          "verb: release the pages of the Space named %1").arg(
+                                         spaces.data(index, Qt.UserRole + 2)),
+                              keys: [],
+                              enabled: true,
+                              command: "unload-space",
+                              argument: spaces.data(index, Qt.UserRole + 1)
+                          });
+            }
         }
 
         for (const pageCommand in pageDescriptions) {

@@ -410,9 +410,11 @@ ApplicationWindow {
     // browser gave it: the engine asked, the terms, and its proposals.
     property var omnibarEngineSuggestions: ({})
     // What the retained-tab list is showing. Rebuilt when the retained set
-    // changes and while the list is open, because a renderer's resident memory
+    // changes and while the list is open, because a renderer's memory
     // moves on its own and a number that never moves is worse than none.
     property var visibleRetainedTabs: []
+    // What each Space's pages hold, by Space, while Settings is open.
+    property var visibleSpaceMemory: ({})
     property var visibleSubscriptions: []
     property var pendingPermissionRequest: null
     property string pendingPermissionOrigin: ""
@@ -1187,6 +1189,19 @@ ApplicationWindow {
 
     function refreshRetainedTabs() {
         window.visibleRetainedTabs = engineLoader.retainedTabReport();
+        const memory = {};
+        if (!window.privateWindow) {
+            for (const space of window.telemetrySpaces())
+                memory[space.spaceId] = space;
+        }
+        window.visibleSpaceMemory = memory;
+    }
+
+    // Unload Space: every page of the Space goes but what the reader is
+    // using, and each tab loads again when it is next on show.
+    function unloadSpace(spaceId) {
+        window.windowBrowser.unloadSpace(spaceId);
+        window.refreshRetainedTabs();
     }
 
     // Stopping one from the list is the same decision as the row's own Keep
@@ -3067,14 +3082,21 @@ ApplicationWindow {
         return ids;
     }
 
+    // What each Space's pages hold, in RAM and in swap, from the renderers
+    // their engines name. A renderer drawing two of a Space's pages is counted
+    // once, and a released page has no engine to count.
     function telemetrySpaces() {
         const spaces = window.windowBrowser.spaces;
         const renderers = {};
+        const pages = {};
         for (const tabId in engineLoader.engines) {
             const engine = engineLoader.engines[tabId];
             const pid = engine ? engine.renderProcessPid : 0;
-            if (pid > 0)
-                renderers[pid] = engineLoader.engineSpaces[tabId];
+            if (pid <= 0)
+                continue;
+            const spaceId = engineLoader.engineSpaces[tabId];
+            renderers[pid] = spaceId;
+            pages[spaceId] = (pages[spaceId] || 0) + 1;
         }
         const out = [];
         for (let row = 0; row < spaces.rowCount(); ++row) {
@@ -3083,10 +3105,12 @@ ApplicationWindow {
             let bytes = 0;
             for (const pid in renderers) {
                 if (renderers[pid] === spaceId)
-                    bytes += ProcessResources.residentBytes(Number(pid));
+                    bytes += ProcessResources.memoryBytes(Number(pid));
             }
             out.push({
+                         "spaceId": spaceId,
                          "name": spaces.data(index, Qt.UserRole + 2),
+                         "pages": pages[spaceId] || 0,
                          "bytes": bytes
                      });
         }
@@ -5632,6 +5656,7 @@ ApplicationWindow {
                             telemetryText: window.sceneSettingsWindow.telemetryText
                             telemetryHidden: window.sceneSettingsWindow.telemetryHidden
                             retainedTabs: window.visibleRetainedTabs
+                            spaceMemory: window.visibleSpaceMemory
 
                             downloads: window.downloads
 
@@ -5661,6 +5686,9 @@ ApplicationWindow {
                             }
                             onRetainedTabReleased: function (tabId) {
                                 window.releaseRetainedTab(tabId);
+                            }
+                            onSpaceUnloadRequested: function (spaceId) {
+                                window.unloadSpace(spaceId);
                             }
                             onDownloadDirectoryRequested: downloadDirectoryDialog.open()
                             onDownloadCancelled: function (row) {
@@ -6093,9 +6121,9 @@ ApplicationWindow {
         }
     }
 
-    // A renderer's resident memory is a moving number, so the open list asks
-    // again rather than showing what was true when it was opened. Nothing ticks
-    // while the list is closed.
+    // A renderer's memory is a moving number, so the open lists ask again
+    // rather than showing what was true when they were opened. Nothing ticks
+    // while Settings is closed.
     Timer {
         running: window.settingsOpen && !window.privateWindow
         interval: 2000

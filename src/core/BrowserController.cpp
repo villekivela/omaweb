@@ -3351,6 +3351,29 @@ void BrowserController::unloadFolder(const QString &folderId)
     }
 }
 
+void BrowserController::unloadSpace(const QString &spaceId)
+{
+    if (m_privateBrowsing) {
+        return;
+    }
+    const auto onShow = spaceId == m_activeSpaceId;
+    // An away Space shows nothing, so its active tab goes with the rest and
+    // loads again when the Space is back.
+    const QStringList shown = onShow ? QStringList {m_activeTabId, tabBesideId()} : QStringList {};
+    QStringList released;
+    for (const auto &tab : onShow ? m_tabs.items() : m_store->loadTabs(spaceId)) {
+        const auto audible = onShow ? tab.audible : m_livePageStates.value(tab.id).audible;
+        if (isBlank(tab.url) || shown.contains(tab.id) || tab.keepActive || tab.poppedOut || audible
+            || m_agentTabIds.contains(tab.id) || tab.id == m_developerToolsTabId) {
+            continue;
+        }
+        released.append(tab.id);
+    }
+    if (!released.isEmpty()) {
+        emit tabPagesReleased(released);
+    }
+}
+
 // The neighbour in the Folder the tab on show is leaving, while that Folder is
 // open, or else the nearest tab in no Folder. A pin or a Folder's tab is never
 // fallen back on: a Space left with only those comes to rest.

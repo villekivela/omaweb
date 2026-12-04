@@ -251,6 +251,10 @@
         <translation>Poista Tila</translation>
     </message>
     <message>
+        <source>Unload Space</source>
+        <translation>Vapauta Tila</translation>
+    </message>
+    <message>
         <source>Hide or show the sidebar</source>
         <translation>Piilota tai näytä sivupalkki</translation>
     </message>
@@ -437,6 +441,11 @@
     <message>
         <source>Follow link hint in a background tab</source>
         <translation>Seuraa linkin vihjettä taustavälilehdessä</translation>
+    </message>
+    <message>
+        <source>Unload %1</source>
+        <comment>verb: release the pages of the Space named %1</comment>
+        <translation>Vapauta Tila %1</translation>
     </message>
 </context>
 <context>
@@ -4050,6 +4059,18 @@ Päivitykset osoitteesta %3</translation>
         <translation>eleet</translation>
     </message>
     <message>
+        <source>%1 GB</source>
+        <translation>%1 Gt</translation>
+    </message>
+    <message>
+        <source>1 page</source>
+        <translation>1 sivu</translation>
+    </message>
+    <message>
+        <source>%1 pages</source>
+        <translation>%1 sivua</translation>
+    </message>
+    <message>
         <source>1 hidden</source>
         <translation>1 piilotettu</translation>
     </message>
@@ -4219,6 +4240,15 @@ Päivitykset osoitteesta %3</translation>
     <message>
         <source>%1 for %2</source>
         <translation>%1 Tilalle %2</translation>
+    </message>
+    <message>
+        <source>Unload</source>
+        <comment>verb: release a Space&apos;s pages</comment>
+        <translation>Vapauta</translation>
+    </message>
+    <message>
+        <source>Unload %1</source>
+        <translation>Vapauta %1</translation>
     </message>
     <message>
         <source>Rename</source>

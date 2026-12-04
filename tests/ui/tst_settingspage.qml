@@ -292,7 +292,7 @@ TestCase {
             spaceName: "Personal",
             inspected: false,
             running: true,
-            residentBytes: 120 * 1024 * 1024
+            memoryBytes: 120 * 1024 * 1024
         },
         {
             tabId: "kept-two",
@@ -301,7 +301,7 @@ TestCase {
             spaceName: "Work",
             inspected: true,
             running: false,
-            residentBytes: 0
+            memoryBytes: 0
         }
     ]
 

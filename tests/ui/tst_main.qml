@@ -13550,6 +13550,135 @@ TestCase {
         browser.closeTab(sourceTabId);
     }
 
+    // What a Space holds is its pages' renderers, in RAM and in swap, each
+    // renderer once however many of the Space's pages it draws. A page that
+    // has been released holds nothing (#997).
+    function test_aSpaceHoldsWhatItsRenderersHold() {
+        const engineLoader = findChild(window.contentItem, "engineLoader");
+        const homeSpaceId = browser.activeSpaceId;
+        const spaceId = browser.createSpace("Costed");
+        verify(browser.switchSpace(spaceId));
+        const first = openPage("https://costed-one.example/");
+        const firstTabId = browser.activeTabId;
+        const second = openPageInNewTab("https://costed-two.example/");
+        const secondTabId = browser.activeTabId;
+        first.renderProcessPid = testProcessId;
+        second.renderProcessPid = testProcessId;
+        const costed = function () {
+            return window.telemetrySpaces().filter(space => space.spaceId === spaceId)[0];
+        };
+        compare(costed().name, "Costed");
+        compare(costed().pages, 2);
+        const once = ProcessResources.memoryBytes(testProcessId);
+        verify(once > 0);
+        verify(Math.abs(costed().bytes - once) < once / 10, costed().bytes + " against " + once);
+
+        engineLoader.discardEngine(firstTabId);
+        compare(costed().pages, 1);
+        engineLoader.discardEngine(secondTabId);
+        compare(costed().pages, 0);
+        compare(costed().bytes, 0);
+        leaveSpace(homeSpaceId, spaceId, "Costed");
+    }
+
+    // Each Space's row in Settings says what its pages hold, and its Unload
+    // releases them, for a Space that is away as well (#997).
+    function test_settingsShowsWhatEachSpaceHoldsAndUnloadsIt() {
+        const engineLoader = findChild(window.contentItem, "engineLoader");
+        const homeSpaceId = browser.activeSpaceId;
+        const spaceId = browser.createSpace("Held");
+        verify(browser.switchSpace(spaceId));
+        const first = openPage("https://held-one.example/");
+        const firstTabId = browser.activeTabId;
+        browser.toggleActivePinned();
+        const second = openPageInNewTab("https://held-two.example/");
+        const secondTabId = browser.activeTabId;
+        first.renderProcessPid = testProcessId;
+        second.renderProcessPid = testProcessId;
+        verify(browser.switchSpace(homeSpaceId));
+
+        window.settingsOpen = true;
+        const settings = findChild(window.contentItem, "settingsSurface");
+        settings.section = settings.sections.indexOf("spaces");
+        window.refreshRetainedTabs();
+        const row = findChild(settings, "settingsSpace-" + spaceId);
+        tryVerify(function () {
+            return /^2 pages · [0-9.]+ (MB|GB)$/.test(row.note);
+        }, 5000, row.note);
+        const unload = findChild(settings, "unloadSpace-" + spaceId);
+        verify(unload.enabled);
+        settleActions(unload);
+        mouseClick(unload, unload.width / 2, unload.height / 2);
+        tryVerify(function () {
+            return engineLoader.engines[firstTabId] === undefined
+                    && engineLoader.engines[secondTabId] === undefined;
+        });
+        tryCompare(row, "note", "");
+        verify(!unload.enabled);
+        window.settingsOpen = false;
+        // Each tab keeps its row, its place and its pin, and the one on show
+        // loads again.
+        verify(browser.switchSpace(spaceId));
+        verify(browser.tabPinned(firstTabId));
+        compare(browser.activeTabId, secondTabId);
+        tryVerify(function () {
+            return engineLoader.engines[secondTabId] !== undefined;
+        });
+        leaveSpace(homeSpaceId, spaceId, "Held");
+    }
+
+    // The command list's Spaces group unloads the Space on show and each other
+    // Space by name. A Private window has no Spaces to unload (#997).
+    function test_theCommandListUnloadsTheSpaceOnShowAndEachOther() {
+        const engineLoader = findChild(window.contentItem, "engineLoader");
+        const homeSpaceId = browser.activeSpaceId;
+        const spaceId = browser.createSpace("Errand");
+        verify(browser.switchSpace(spaceId));
+        openPage("https://errand.example/");
+        const awayTabId = browser.activeTabId;
+        verify(browser.switchSpace(homeSpaceId));
+        openPageInNewTab("https://errand-left.example/");
+        const leftTabId = browser.activeTabId;
+        openPageInNewTab("https://errand-shown.example/");
+        const shownTabId = browser.activeTabId;
+
+        const unloads = window.commands.actions().filter(function (action) {
+            return action.command === "unload-space";
+        });
+        for (const action of unloads)
+            compare(action.group, "spaces");
+        const titled = function (title) {
+            return unloads.filter(action => action.title === title)[0];
+        };
+        verify(titled("Unload Space") !== undefined);
+        compare(titled("Unload Errand").argument, spaceId);
+        compare(unloads.length, browser.spaces.rowCount());
+
+        window.commands.invoke(titled("Unload Errand"));
+        tryVerify(function () {
+            return engineLoader.engines[awayTabId] === undefined;
+        });
+        verify(engineLoader.engines[leftTabId] !== undefined);
+        window.commands.invoke(titled("Unload Space"));
+        tryVerify(function () {
+            return engineLoader.engines[leftTabId] === undefined;
+        });
+        verify(engineLoader.engines[shownTabId] !== undefined);
+
+        windowManager.openPrivateWindow();
+        tryCompare(windowManager, "privateWindowCount", 1);
+        const privateWindow = window.privateWindows[0];
+        verify(!privateWindow.commands.available("unload-space"));
+        verify(!privateWindow.commands.actions().some(action => action.command === "unload-space"));
+        privateWindow.windowBrowser.closeActiveTab();
+        tryCompare(windowManager, "privateWindowCount", 0);
+        window.requestActivate();
+
+        browser.closeTab(shownTabId);
+        browser.closeTab(leftTabId);
+        verify(browser.deleteSpace(spaceId, "Errand"));
+    }
+
     // Settings names every retained tab, which Space it belongs to, why it is
     // running and what it holds — and lets the reader stop one from there.
     function test_settingsListEveryRetainedTabAndItsCost() {

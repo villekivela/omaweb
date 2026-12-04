@@ -127,8 +127,8 @@ QtObject {
                             "inspected": kept.inspected === true,
                             "poppedOut": kept.poppedOut === true,
                             "running": engine !== undefined && engine !== null,
-                            "residentBytes": engine ? ProcessResources.residentBytes(
-                                                          engine.renderProcessPid) : 0
+                            "memoryBytes": engine ? ProcessResources.memoryBytes(
+                                                        engine.renderProcessPid) : 0
                         });
         }
         return report;

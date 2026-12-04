@@ -66,8 +66,9 @@ and each Space's active tab. A tab in a Folder is never put away either: its pag
 list is not the recently closed stack, which holds only the reader's own closes. _Avoid_: Discarded
 tab, archived tab, auto-closed tab
 
-**Released page**: The page of a tab in a Folder, dropped once the tab has gone unused past the age
-"Put away unused tabs" sets, or by the Folder's Unload tabs. The tab keeps its row, which looks like
+**Released page**: The page of a tab dropped while the tab stays: a Folder's tab once it has gone
+unused past the age "Put away unused tabs" sets, the tabs of a Folder's Unload tabs, and every tab
+of a Space's Unload Space, Pinned and active tabs included. The tab keeps its row, which looks like
 any other, and its page loads again when it next comes on show, as a restored tab's does, so scroll
 position and form state are lost. Hidden pages are frozen already, so only dropping the engine frees
 anything. Which pages are released stays on this machine. _Avoid_: Unloaded tab, sleeping tab

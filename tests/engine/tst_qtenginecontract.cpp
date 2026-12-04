@@ -110,6 +110,7 @@ void setDnsAliasResolverForTesting(DnsAliasResolverForTesting resolver);
 #include <sys/resource.h>
 
 #include <algorithm>
+#include <csignal>
 #include <memory>
 #include <vector>
 
@@ -444,6 +445,7 @@ private slots:
     void adaptersTakeTheShellsAutoplayDecision_data();
     void adaptersTakeTheShellsAutoplayDecision();
     void qtReportsTheProcessDrawingThePage();
+    void qtNamesNoProcessForAPageWhoseRendererEnded();
     void qtKeepsAPlayingPageAudibleThroughASilence_data();
     void qtKeepsAPlayingPageAudibleThroughASilence();
     void qtLeavesMediaThatMakesNoSoundQuiet();
@@ -12773,9 +12775,9 @@ void QtEngineContractTest::qtReportsTheProcessDrawingThePage()
 
     omaweb::ProcessResources resources;
     QVERIFY(resources.available());
-    QVERIFY(resources.residentBytes(adapter->property("renderProcessPid").toInt()) > 0);
+    QVERIFY(resources.memoryBytes(adapter->property("renderProcessPid").toInt()) > 0);
     // A process that is not there costs nothing, and is not guessed at.
-    QCOMPARE(resources.residentBytes(0), 0);
+    QCOMPARE(resources.memoryBytes(0), 0);
 
     // A page from a site, which opens in a process of its own rather than in
     // the one the view started with. Chromium announces that process before
@@ -12788,7 +12790,34 @@ void QtEngineContractTest::qtReportsTheProcessDrawingThePage()
     QTRY_COMPARE_WITH_TIMEOUT(
         adapter->property("pageTitle").toString(), QStringLiteral("Served"), 20000);
     QTRY_VERIFY(adapter->property("renderProcessPid").toInt() > 0);
-    QVERIFY(resources.residentBytes(adapter->property("renderProcessPid").toInt()) > 0);
+    QVERIFY(resources.memoryBytes(adapter->property("renderProcessPid").toInt()) > 0);
+}
+
+// A page whose renderer has ended holds nothing, and the process it named is
+// not read: its id may already name another process (#997).
+void QtEngineContractTest::qtNamesNoProcessForAPageWhoseRendererEnded()
+{
+    QQmlEngine engine;
+    QQmlComponent component(
+        &engine, QUrl::fromLocalFile(QStringLiteral(OMAWEB_QT_ENGINE_VIEW_PATH)));
+    const std::unique_ptr<QObject> adapter(component.create());
+    QVERIFY2(adapter, qPrintable(component.errorString()));
+    QQuickWindow window;
+    qobject_cast<QQuickItem *>(adapter.get())->setParentItem(window.contentItem());
+    window.show();
+    QVERIFY(adapter->setProperty(
+        "currentUrl", QUrl(QStringLiteral("data:text/html,<title>Ending</title><p>page</p>"))));
+    QTRY_COMPARE(adapter->property("pageTitle").toString(), QStringLiteral("Ending"));
+    QTRY_VERIFY(adapter->property("renderProcessPid").toInt() > 0);
+    QSignalSpy failed(adapter.get(), SIGNAL(rendererFailed(QString)));
+    QVERIFY(failed.isValid());
+
+    QTest::ignoreMessage(QtWarningMsg,
+        QRegularExpression(
+            QStringLiteral("^A page's renderer ended: status \\d+, exit code -?\\d+$")));
+    QCOMPARE(::kill(adapter->property("renderProcessPid").toInt(), SIGKILL), 0);
+    QTRY_COMPARE_WITH_TIMEOUT(failed.count(), 1, 15000);
+    QCOMPARE(adapter->property("renderProcessPid").toInt(), 0);
 }
 
 namespace {
@@ -13154,15 +13183,15 @@ void QtEngineContractTest::qtKeepsAFrozenTabInsideItsMemoryBudget()
     for (const auto &adapter : adapters) {
         processes.insert(adapter->property("renderProcessPid").toLongLong());
     }
-    qint64 residentBytes = 0;
+    qint64 heldBytes = 0;
     for (const auto pid : processes) {
-        const auto bytes = resources.residentBytes(pid);
+        const auto bytes = resources.memoryBytes(pid);
         QVERIFY2(bytes > 0, qPrintable(QStringLiteral("no resident memory for %1").arg(pid)));
-        residentBytes += bytes;
+        heldBytes += bytes;
     }
     qInfo("frozen tabs: %d, renderer processes: %lld", frozenTabs,
         static_cast<long long>(processes.size()));
-    const auto measured = residentBytes / double(frozenTabs) / (1024.0 * 1024.0);
+    const auto measured = heldBytes / double(frozenTabs) / (1024.0 * 1024.0);
     QVERIFY2(measured <= frozenTabThresholdMebibytes,
         qPrintable(omaweb::probe::report(QStringLiteral("resident-memory-per-frozen-tab"), measured,
             QStringLiteral("MiB"), frozenTabThresholdMebibytes)));
