@@ -685,7 +685,9 @@ Item {
             // Retention decided that a page is identified and answered for, not
             // what it runs at: every page of a Space that is not on show
             // freezes, and the ones being watched or heard are exempt wherever
-            // they are.
+            // they are. None of them is on show any more, so an Agent letting
+            // go of one, or a Tab window giving one back, hides it (#996).
+            root.shownTabIds[tabId] = false;
             root.setEngineVisible(tabId, false);
         }
     }
@@ -1471,11 +1473,13 @@ Item {
                 root.markAgentEngine(tabId, root.engines[tabId]);
         }
         // A tab that stopped being an Agent's goes back to what any page the
-        // reader cannot see is: hidden and frozen.
+        // reader cannot see is: hidden and frozen. The Agent lets go first:
+        // Chromium decides whether a hidden page may stop as it is hidden, and
+        // the Agent's session still open then would keep it running (#996).
         for (const tabId in previous) {
             if (next[tabId] !== true && root.engines[tabId]) {
-                root.setEngineVisible(tabId, root.shownTabIds[tabId] === true);
                 root.markAgentEngine(tabId, root.engines[tabId]);
+                root.setEngineVisible(tabId, root.shownTabIds[tabId] === true);
             }
         }
     }

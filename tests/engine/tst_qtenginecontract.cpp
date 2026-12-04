@@ -421,6 +421,7 @@ private slots:
     void qtAgentWaitsWhileTheReaderIsInTheTab();
     void qtAgentEvaluatesInItsOwnWorld();
     void qtAgentEvaluatesInThePagesMainWorld();
+    void qtFreezesAHiddenAgentPageOnceTheAgentLetsGo();
     void qtAgentReadsThePageAsMarkdown();
     void qtAgentCapturesThePage();
     void qtAgentStopsWhatIsUnderWayWhenCalledOff();
@@ -11785,6 +11786,30 @@ void QtEngineContractTest::qtAgentEvaluatesInThePagesMainWorld()
         inMainWorld(QStringLiteral("window.pageSecret")).value(QStringLiteral("code")).toString(),
         QStringLiteral("unsupported"));
 #endif
+}
+
+// An Agent tab runs wherever its Space is, and is drawn while it does, so
+// Chromium recommends Active for it. Chromium works the recommendation out
+// again when the page is hidden, and not when the Agent's session closes: a page
+// hidden while the session is still open stays recommended Active after it
+// closes. The host lets the Agent go first, and the page hidden after that
+// freezes as any other (#996).
+void QtEngineContractTest::qtFreezesAHiddenAgentPageOnceTheAgentLetsGo()
+{
+    AgentSite site;
+    AgentPage page;
+    page.adapterProperties.insert(QStringLiteral("agentOwned"), true);
+    QVERIFY(page.load(site.url(QStringLiteral("form.html"))));
+    QVERIFY(page.ask(QStringLiteral("look")).value(QStringLiteral("ok")).toBool());
+    auto *webView = page.adapter->findChild<QObject *>(QStringLiteral("qtWebView"));
+    QVERIFY(webView);
+    const auto activeState = webView->property("lifecycleState");
+    const auto frozenState = QVariant::fromValue(activeState.toInt() + 1);
+
+    QVERIFY(page.adapter->setProperty("agentOwned", false));
+    qobject_cast<QQuickItem *>(page.adapter.get())->setVisible(false);
+    QVERIFY(page.adapter->setProperty("pageFrozen", true));
+    QTRY_COMPARE_WITH_TIMEOUT(webView->property("lifecycleState"), frozenState, 20000);
 }
 
 void QtEngineContractTest::qtAgentReadsThePageAsMarkdown()

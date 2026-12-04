@@ -708,7 +708,7 @@ bool BrowserController::putAwayUnusedTabsIn(const QString &spaceId, qint64 limit
     }
     for (const auto &id : putAwayIds) {
         m_livePageStates.remove(id);
-        if (!onShow) {
+        if (!onShow || m_spacePagesHeld) {
             emit awayTabDiscarded(id);
         }
     }
@@ -1908,7 +1908,9 @@ bool BrowserController::switchSpace(const QString &spaceId)
     loadPutAwayTabs();
     // Before the Space is restored, so a tab that has gone unused while it
     // was away is never shown on the way out.
+    m_spacePagesHeld = true;
     putAwayUnusedTabs();
+    m_spacePagesHeld = false;
     m_holdTabWindows = false;
     refreshRetainedTabs();
     emit spaceRestored(m_activeSpaceId);
