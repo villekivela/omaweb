@@ -9284,8 +9284,8 @@ TestCase {
 
         control.agentTabIds = [];
         control.agentTabsChanged();
-        compare(agentEngine.visible, false);
-        tryCompare(agentEngine, "pageFrozen", true);
+        const hidden = !agentEngine.visible;
+        const stopped = agentEngine.pageFrozen;
 
         engineLoader.agentControl = window.agentControlSource;
         verify(browser.switchSpace(personalSpaceId));
@@ -9297,13 +9297,15 @@ TestCase {
         tryCompare(agentEngine, "pageFrozen", false);
         browser.closeTab(agentTabId);
         control.destroy();
+        verify(hidden);
+        verify(stopped);
     }
 
     // The engine works out whether a hidden page may stop when the page is
     // hidden, and an Agent's session holding it then keeps it running after
     // the session goes. The Agent lets go of a page before it is hidden, so the
     // page stops as any other (#996).
-    function test_anAgentLetsGoOfItsTabBeforeTheTabIsHidden() {
+    function test_aHiddenAgentTabStopsOnceItsAgentLetsGo() {
         const engineLoader = findChild(window.contentItem, "engineLoader");
         const control = agentControlComponent.createObject(testCase);
         engineLoader.agentControl = control;
@@ -9335,12 +9337,13 @@ TestCase {
         control.agentTabIds = [];
         control.agentTabsChanged();
         agentEngine.visibleChanged.disconnect(noteHidden);
-        compare(ownedWhenHidden, false);
-        tryCompare(agentEngine, "pageFrozen", true);
+        const stopped = agentEngine.pageFrozen;
 
         engineLoader.agentControl = window.agentControlSource;
         browser.closeTab(agentTabId);
         control.destroy();
+        compare(ownedWhenHidden, false);
+        verify(stopped);
     }
 
     // The core's report of what each Agent tab's Agent is doing, with the
