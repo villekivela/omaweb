@@ -1,8 +1,8 @@
 {
   "repository": "https://github.com/omacom/omarchy",
   "branch": "quattro",
-  "ref": "68ff662260493bb82952fab3602a2da6918e3066",
-  "fetched": "2026-11-26",
+  "ref": "8734e6c67c855bd9d9b712bb7acb6f88c91151eb",
+  "fetched": "2026-12-04",
   "license": "MIT",
   "files": {
     "LICENSE": {
@@ -32,8 +32,8 @@
     },
     "qs/Commons/Color.qml": {
       "upstream": "shell/Commons/Color.qml",
-      "blob": "524c3ced65b33cf34e1cb91312c9e6752e934675",
-      "sha256": "bed613365ac3f746c8e89b52adfccfa22bfa66e44c748f5271817e8576fb2c8f"
+      "blob": "2c279b67a7c48599475c73e60ca4a47b27b35b6e",
+      "sha256": "4128a18710f6e52301b026cf909ef860431f6e4a6f73ed9f04d285693c90e5ff"
     },
     "qs/Commons/I18n.qml": {
       "upstream": "shell/Commons/I18n.qml",
@@ -42,13 +42,18 @@
     },
     "qs/Commons/InputDevices.qml": {
       "upstream": "shell/Commons/InputDevices.qml",
-      "blob": "fa008264368f1175c2d9fc7c35982a18a9078387",
-      "sha256": "e1d5cbee7fc4906f158d6b28ead51458143c79416b926523d547999184474f50"
+      "blob": "df2293e59e4f0941055b50328c6e08218594d622",
+      "sha256": "7a3ab055f447a8c9eaa107ccdba355f06a08799c4ca48f8b79fd062a9448a424"
+    },
+    "qs/Commons/InputMethodProfile.js": {
+      "upstream": "shell/Commons/InputMethodProfile.js",
+      "blob": "93808be23e82d7d171cde16821aa6c0b88754785",
+      "sha256": "2a78ea1456ec5ba3d93275fb9e60ee3249059ddc265f971e1313444f81f1b2ec"
     },
     "qs/Commons/InputMethodState.qml": {
       "upstream": "shell/Commons/InputMethodState.qml",
-      "blob": "14a3494dd5c0ed178f77012e662d6daf6e3eba69",
-      "sha256": "5b7498d3b6ddee43db1f68a0e17a38b16e96da9d13dc0c6b137f4ba91d987e52"
+      "blob": "9b6a9e3e9471f76934e8dbc90b78dfb1ded9e8f5",
+      "sha256": "c6cefb75dca74bfe2e0e289e4e65ea91b977f5d56f2a844ecb8daa54bd58c429"
     },
     "qs/Commons/IpcRegistry.qml": {
       "upstream": "shell/Commons/IpcRegistry.qml",
@@ -72,8 +77,8 @@
     },
     "qs/Commons/Style.qml": {
       "upstream": "shell/Commons/Style.qml",
-      "blob": "b5eef3725029acc04bb954cae416922728cbd6e7",
-      "sha256": "2d697ade2eeec1e64e56257344791c8248734401f6a8933bdde410421516f66f"
+      "blob": "bf2a5ca20e748f7b034717da36b734d0ee95dce4",
+      "sha256": "d1518f58bf8d847c23e833c10e34c4205daba38a21ef27a8332c93baf4faa819"
     },
     "qs/Commons/Translations.qml": {
       "upstream": "shell/Commons/Translations.qml",
@@ -82,13 +87,13 @@
     },
     "qs/Commons/UntypedInput.qml": {
       "upstream": "shell/Commons/UntypedInput.qml",
-      "blob": "f7dfd9365fd4cf87bbb31e65182f92f8e22bf748",
-      "sha256": "b1c39c7a555db9603c35c187ee44ce1de5fcf88e84d664390d0e70f1ca72cafb"
+      "blob": "e5196a348f9c73ebf1c9def96cc20c98081b0403",
+      "sha256": "434b26f963474f24aec8f3f572535d325ef88ea92a52b1e356c8a536ec393c1e"
     },
     "qs/Commons/Util.qml": {
       "upstream": "shell/Commons/Util.qml",
-      "blob": "b4072e338765055f4aa17f9c9b175dc118d08009",
-      "sha256": "30ce2470cb0e1b9fce1ec131a311235ddfac608f7f8121ee19f538350cb8fba6"
+      "blob": "f631b802a8382c7b67f9da3d82e89816f15bcc48",
+      "sha256": "2b7b7c48bf9563ca27f5e63b87e8f94f156464a126bad6d5707aad10c4ca4fb3"
     },
     "qs/Commons/WatchedFile.qml": {
       "upstream": "shell/Commons/WatchedFile.qml",
@@ -102,13 +107,13 @@
     },
     "qs/Ui/BackgroundMedia.qml": {
       "upstream": "shell/Ui/BackgroundMedia.qml",
-      "blob": "fd8185982e635e623237a43e274195e26eed6769",
-      "sha256": "42f7fa8d57e67a8c435c5c6a10fd873440a6fa583495f2d4a851f73b9ed523f3"
+      "blob": "77f201042a9e1c5c296403b665e8eb2cfad78ae3",
+      "sha256": "163108e5b22f9afd49b072226cad119c2a0e5a2dc19e024f6884d4a4fe02e568"
     },
     "qs/Ui/BarIconButton.qml": {
       "upstream": "shell/Ui/BarIconButton.qml",
-      "blob": "8516395fd5f6f31c12223eeedeaf178b9dc4e33e",
-      "sha256": "767b89beb1a75b79202fd43c34afd18066bc377980445908ed53ef791a09c36e"
+      "blob": "122010281ada84fda63f06eb015615e73bcfa39f",
+      "sha256": "855384832c594a893558d8680fc0ce8c15926ff3c26cb725f8098ce20d7d3db4"
     },
     "qs/Ui/BarIconContent.qml": {
       "upstream": "shell/Ui/BarIconContent.qml",
@@ -117,13 +122,13 @@
     },
     "qs/Ui/BarIndicator.qml": {
       "upstream": "shell/Ui/BarIndicator.qml",
-      "blob": "07c70b523ab562c0a2524e3bd526b6017907f664",
-      "sha256": "6c5ab34cf2ef4546608f52719d7673a8fae8becfeeef9ff5c9a1d8fcbe5b966d"
+      "blob": "92c2035eb999f97ac33eddd9979a28ecb548f1c3",
+      "sha256": "b334343436abd1bdd5e476098eaf5618358b74bfa2bd1984ab05e5eb84be848a"
     },
     "qs/Ui/BarWidget.qml": {
       "upstream": "shell/Ui/BarWidget.qml",
-      "blob": "9f858a9d8f48203975f472c4c95aa119849e8b09",
-      "sha256": "a9656914abf8645091193da017802bb0ff5bdc3fef64a96ba78517d5fc21869f"
+      "blob": "520c4e3bbf2fe05ae91f18c7615daa923b4c654b",
+      "sha256": "a2252469e95691df10c0f587751e63945c20cb700ad6a4c688ff83e6c6c388a8"
     },
     "qs/Ui/BorderOverlay.qml": {
       "upstream": "shell/Ui/BorderOverlay.qml",
@@ -157,8 +162,8 @@
     },
     "qs/Ui/Dropdown.qml": {
       "upstream": "shell/Ui/Dropdown.qml",
-      "blob": "dc7419c8d2ce8ac4f78f62a78e69c1e908847df2",
-      "sha256": "722f8ec75219c1f6141c6c2c72bf0365b06b94022e034fec9167ec04a0639452"
+      "blob": "16b5a1770b55599559e5a0fdc70ada58f2be2ed9",
+      "sha256": "f75412da12dd85a2f4e8b4eae5764d744e3f4df2147a582fa8ed6e387917f43d"
     },
     "qs/Ui/FilterInput.qml": {
       "upstream": "shell/Ui/FilterInput.qml",
@@ -177,13 +182,13 @@
     },
     "qs/Ui/KeyboardPanel.qml": {
       "upstream": "shell/Ui/KeyboardPanel.qml",
-      "blob": "50aa608aafe67e0de5567ab8ae6e6decb5609ad0",
-      "sha256": "ce99744676cac6385c959a0ceb82e54ec22605463bb352bd091333bd0f47c451"
+      "blob": "e4946d51e2742f4d4850b7f5caba741f5b96d4bf",
+      "sha256": "083480613764e8342c254cfab8a4efd7e882b835e3b3717292b96e79989fda82"
     },
     "qs/Ui/MultiSelect.qml": {
       "upstream": "shell/Ui/MultiSelect.qml",
-      "blob": "4e3a8d7166e6fc8783f5d78034e5e99325bd25d7",
-      "sha256": "52b3b16e8f6c33efda2a79aa7bbe0da41b7966d19fbddb909990c8d8fe1b3dc8"
+      "blob": "c5b6ab94ba3d4ab6b72e5f2eeabe24807b0ab535",
+      "sha256": "1059319212eede77b7fc05582a1ea603a45e3dbc2f80c8937d5d99ab3649ee72"
     },
     "qs/Ui/NumberField.qml": {
       "upstream": "shell/Ui/NumberField.qml",
@@ -197,13 +202,13 @@
     },
     "qs/Ui/OverlayWindow.qml": {
       "upstream": "shell/Ui/OverlayWindow.qml",
-      "blob": "e0b3c322b12e31ebaa283d16b410efd95d65d6c9",
-      "sha256": "563753469de1ae53bb595ddfb0b45803615ca7000ecf05d823a50b7dd4da1e9d"
+      "blob": "2f62d294239eea35f5e1627573227c8f29c45fef",
+      "sha256": "25f2bc3842dfc82ee6bcd362e83e6672b3f692fd58fdd2b9285692d62e7349b0"
     },
     "qs/Ui/Panel.qml": {
       "upstream": "shell/Ui/Panel.qml",
-      "blob": "13cb92774ff3ba02e6edfdb73a3f70be1d6d85f8",
-      "sha256": "fc536c318fb343b823d855c30c46bb40b97dab826cdcc964d782718cd979684c"
+      "blob": "8d81b28ab509cb2f0a4fc77b5e730700c3e6a471",
+      "sha256": "ac488202e0db589f0e541bdc4d81502352449061eb6df6fa366711efce836af0"
     },
     "qs/Ui/PanelActionButton.qml": {
       "upstream": "shell/Ui/PanelActionButton.qml",
@@ -217,8 +222,8 @@
     },
     "qs/Ui/PanelHero.qml": {
       "upstream": "shell/Ui/PanelHero.qml",
-      "blob": "1458ed7875e15a01dcbb4a7d0444da99ff9e5e28",
-      "sha256": "ce9b264b071448d37a71dbda3a60627be18b679098ea7f5326ea59a65df2d3cf"
+      "blob": "e2ea84bcac5fea4d0f10ca1db2621af8f57aee13",
+      "sha256": "a5221fb61bc74cd9a555223cb02dc85a6531e2e0f76496024c3713ffd3632984"
     },
     "qs/Ui/PanelKeyCatcher.qml": {
       "upstream": "shell/Ui/PanelKeyCatcher.qml",
@@ -232,13 +237,13 @@
     },
     "qs/Ui/PanelSeparator.qml": {
       "upstream": "shell/Ui/PanelSeparator.qml",
-      "blob": "887aa5716da253058039e803d0176ac0a9fbe6a3",
-      "sha256": "54b970d6a6e5683583906517c808f271227f5b47a3a1ac3a58faa3f41d822316"
+      "blob": "57d879b3ee7fc5a401e27722b3428fb3e96daa11",
+      "sha256": "9b9b3c1766ca8854441fc0a5d3e6a938fc3e5d957ad93c05ee174bc1fb702db4"
     },
     "qs/Ui/PanelSlider.qml": {
       "upstream": "shell/Ui/PanelSlider.qml",
-      "blob": "98d992997fd4fa606040d699f77157ea9c9ef351",
-      "sha256": "83d965ca76ebf7e0ed486d6d205df1e9e4481c44df0d78f83c198259dd60477e"
+      "blob": "39b4d976a915d2c211ac2d536866dd1ec682ba74",
+      "sha256": "1164d9a649052ffa7641eec66575bd6e4aef31fa6607eb54e02ed8c5774db445"
     },
     "qs/Ui/PanelToolTip.qml": {
       "upstream": "shell/Ui/PanelToolTip.qml",
@@ -247,8 +252,8 @@
     },
     "qs/Ui/PluginBarApi.qml": {
       "upstream": "shell/Ui/PluginBarApi.qml",
-      "blob": "2d6a84e33efbea9ce8231ea84d1499d2ce74e5a3",
-      "sha256": "ce069e818747219f094e77daef866eea42162b5ad546bfe20cc00fa8bfffe915"
+      "blob": "0b3258afd03a53df4050efae9ab53b3eac404fd5",
+      "sha256": "eaa6aee46400ffc2187e4f53f6e817045906a8083f0f57dd93585b8862c4558d"
     },
     "qs/Ui/PointerMoveGate.qml": {
       "upstream": "shell/Ui/PointerMoveGate.qml",
@@ -257,23 +262,23 @@
     },
     "qs/Ui/PopupCard.qml": {
       "upstream": "shell/Ui/PopupCard.qml",
-      "blob": "8854538b08cfc8131a2db3ebb4953aa228ae2a71",
-      "sha256": "7138ab57505734e74084f8af1816206b3db0c6bc659f1f83a419638238b2d550"
+      "blob": "d5a05457add122abb40bdd415a3e211d3ee85740",
+      "sha256": "24a11bede86198847a6b01df29a6a7ce4df500dc478e4bbfea18254c6e5d0d16"
     },
     "qs/Ui/PopupMenuRow.qml": {
       "upstream": "shell/Ui/PopupMenuRow.qml",
-      "blob": "93f6e9133c4aabf4775a3357520216063fd9b85b",
-      "sha256": "d3fbe86bb7bf4c3ac7dce0dafda09d7666f0a761040c48349889736c54e17e9d"
+      "blob": "6eeb13fcb0e5304d66a1fae660d453dad689ce40",
+      "sha256": "4231d3354b242829bb6e5cea0d52db918ec234b47eee5a318dd0ace43656927f"
     },
     "qs/Ui/SearchableDropdown.qml": {
       "upstream": "shell/Ui/SearchableDropdown.qml",
-      "blob": "5237f64e99b6fa592d525c1fc3f55e73829cfa8d",
-      "sha256": "5aa4f7786557e55873ca1186911f26eb84f9098069b66586acd1f99c514ee2fa"
+      "blob": "0b399378d670f88a7deecba7442131b6e2d6962d",
+      "sha256": "bb6033fd724c8986f34d26a0146404efecdeca076ba807b6192f73f074a7f0b9"
     },
     "qs/Ui/SizedImage.qml": {
       "upstream": "shell/Ui/SizedImage.qml",
-      "blob": "5a66f9305d266cadfcc17628a713df33227ab4c4",
-      "sha256": "e7c2a140de06e5aa4a3e7bbf6588428ed3f687b257efa6dded6a63e2c384e0f8"
+      "blob": "ccb206a8319734b10b78ab0a516de58e7c89eefb",
+      "sha256": "a6253a4676af75b07038a6fbe34f73768e8565ad51d384856dd7b8b62372797a"
     },
     "qs/Ui/SpeedTestOverlay.qml": {
       "upstream": "shell/Ui/SpeedTestOverlay.qml",
@@ -282,8 +287,8 @@
     },
     "qs/Ui/TextField.qml": {
       "upstream": "shell/Ui/TextField.qml",
-      "blob": "4b4d70767ad312e04aeee27e33948a2d7c6fc50f",
-      "sha256": "3e7470083718a756436038a05acbcea88f2d91527145d82df31e689adc4999d2"
+      "blob": "a4f8717d4f007052cc7826ea480a132010a4837b",
+      "sha256": "46995b2b6f1d47686483c71e6e216ffa16f0101e702a9de3f5c6d2c02ff772d4"
     },
     "qs/Ui/Toggle.qml": {
       "upstream": "shell/Ui/Toggle.qml",
@@ -292,18 +297,23 @@
     },
     "qs/Ui/ToggleSwitch.qml": {
       "upstream": "shell/Ui/ToggleSwitch.qml",
-      "blob": "538e111586d76ae3d78a993d5dad1fe31011673a",
-      "sha256": "ee2419357a064767d4b6de3b3c341f92ebfce7c8cd9b4b294eb9a6de48f6e167"
+      "blob": "047e8d003d21055e20062d6bfe2a58952b18b7f4",
+      "sha256": "d4495460a937a13afc045f6997eb931aebc7537d213f8c84d3360cb75227c04d"
+    },
+    "qs/Ui/WheelScroll.qml": {
+      "upstream": "shell/Ui/WheelScroll.qml",
+      "blob": "ae97d1100a1d0a011c84e549ef5a952b5c91fc41",
+      "sha256": "3200667ce17a732ad7830a343121bb001bdf167abcf091dac3f4bb058ac4a812"
     },
     "qs/Ui/WidgetButton.qml": {
       "upstream": "shell/Ui/WidgetButton.qml",
-      "blob": "c9c51518c9eaf1a81aabf27c280cc62fcc01463b",
-      "sha256": "d1cde5018caf76032279a44c11913c12159f7eec26604220f189d677dd5cbb91"
+      "blob": "fcfe4915b78e3d499129a6da82f899183bc35360",
+      "sha256": "8fc2682c14767fe0876ed777b8116b9adfc179bab5ddba3c41c1efc0db8ed1a2"
     },
     "qs/Ui/qmldir": {
       "upstream": "shell/Ui/qmldir",
-      "blob": "a14e7771949d1c2b6efb5e457346b9e08c91c6d4",
-      "sha256": "59b5ee525ec923cd06a2ce167cc5059a0721a47f7cf22460c50eeeb6cbd4b518"
+      "blob": "781e1fd6ff05b708ade5576d2272a60a76fada45",
+      "sha256": "258b8970b6b8650f6af074dd0ac9c49d9b886b0dd950d58a02b99818e7870d83"
     }
   }
 }
