@@ -6,11 +6,10 @@
 #include <libproc.h>
 #include <sys/resource.h>
 #elif defined(Q_OS_LINUX)
-#include <QByteArray>
 #include <QFile>
-
-#include <unistd.h>
 #endif
+
+#include <QByteArray>
 
 namespace omaweb {
 
@@ -28,7 +27,31 @@ bool ProcessResources::available() const
 #endif
 }
 
-qint64 ProcessResources::residentBytes(qint64 pid) const
+namespace {
+
+    // A `Name:   1234 kB` line's value in bytes, or zero where there is none.
+    qint64 kilobytesField(QByteArrayView text, QByteArrayView name)
+    {
+        for (const auto &line : text.toByteArray().split('\n')) {
+            if (!line.startsWith(name) || line.mid(name.size(), 1) != ":") {
+                continue;
+            }
+            const auto fields = line.mid(name.size() + 1).simplified().split(' ');
+            bool read = false;
+            const auto kilobytes = fields.constFirst().toLongLong(&read);
+            return read ? kilobytes * 1024 : 0;
+        }
+        return 0;
+    }
+
+} // namespace
+
+qint64 pageMemoryBytes(QByteArrayView smapsRollup, QByteArrayView status)
+{
+    return kilobytesField(smapsRollup, "Pss") + kilobytesField(status, "VmSwap");
+}
+
+qint64 ProcessResources::memoryBytes(qint64 pid) const
 {
     if (pid <= 0) {
         return 0;
@@ -42,20 +65,14 @@ qint64 ProcessResources::residentBytes(qint64 pid) const
         != 0) {
         return 0;
     }
-    return static_cast<qint64>(usage.ri_resident_size);
+    // The footprint counts what was compressed or swapped out as well.
+    return static_cast<qint64>(usage.ri_phys_footprint);
 #elif defined(Q_OS_LINUX)
-    QFile statm(QStringLiteral("/proc/%1/statm").arg(pid));
-    if (!statm.open(QIODevice::ReadOnly)) {
-        return 0;
-    }
-    // The second field is resident pages.
-    const auto fields = statm.readLine().simplified().split(' ');
-    if (fields.size() < 2) {
-        return 0;
-    }
-    bool read = false;
-    const auto pages = fields.at(1).toLongLong(&read);
-    return read ? pages * static_cast<qint64>(::sysconf(_SC_PAGESIZE)) : 0;
+    const auto read = [pid](const char *name) {
+        QFile file(QStringLiteral("/proc/%1/%2").arg(pid).arg(QString::fromLatin1(name)));
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray {};
+    };
+    return pageMemoryBytes(read("smaps_rollup"), read("status"));
 #else
     return 0;
 #endif

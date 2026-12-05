@@ -2552,13 +2552,14 @@ void AgentControlTest::decidesEveryCommandOfTheRegistry()
     // Marking a row is done where the reader's Sidebar cursor is, which an
     // Agent has none of. Folders are the reader's shelf, and Agent verbs ignore
     // them. A Site style is the reader's own file, and no Agent Space takes one.
+    // Unloading a Space throws away the reader's pages, scroll and form state.
     const QStringList keptIn {QStringLiteral("screenshot-page"), QStringLiteral("copy-screenshot"),
         QStringLiteral("screenshot-full-page"), QStringLiteral("copy-full-page-screenshot"),
         QStringLiteral("private-window"), QStringLiteral("take-over-space"),
         QStringLiteral("delete-space"), QStringLiteral("agent-activity"), QStringLiteral("ask"),
         QStringLiteral("toggle-tab-window-strip"), QStringLiteral("report-problem"),
         QStringLiteral("record-problem"), QStringLiteral("mark-tab"), QStringLiteral("mark-range"),
-        QStringLiteral("new-folder"), QStringLiteral("site-style")};
+        QStringLiteral("new-folder"), QStringLiteral("site-style"), QStringLiteral("unload-space")};
     QStringList decided = AgentControl::publicCommands() + keptIn;
     decided.sort();
     registry.sort();

@@ -21,6 +21,7 @@ class PlatformServicesTest final : public QObject {
 
 private slots:
     void reportsWhatAProcessHolds();
+    void countsAPageInSwapAndItsSharedLibrariesOnce();
     void refusesToPresentWithoutANotificationService();
     void marksAFinishedDownloadWithWhereItCameFrom();
     void takesTheExecuteBitsOffEveryDownload();
@@ -34,11 +35,31 @@ void PlatformServicesTest::reportsWhatAProcessHolds()
 {
     ProcessResources resources;
     QVERIFY(resources.available());
-    QVERIFY(resources.residentBytes(getpid()) > 0);
+    QVERIFY(resources.memoryBytes(getpid()) > 0);
     // Nothing running costs nothing, and a number is never invented for it: a
     // page with no renderer, and a process id that names no process.
-    QCOMPARE(resources.residentBytes(0), 0);
-    QCOMPARE(resources.residentBytes(-1), 0);
+    QCOMPARE(resources.memoryBytes(0), 0);
+    QCOMPARE(resources.memoryBytes(-1), 0);
+}
+
+// A frozen renderer the kernel has pushed out, as #996 measured one: 25 MB
+// resident, most of it the engine's libraries every renderer maps, and 774 MB
+// in swap. It holds its share of the libraries and all of its swap.
+void PlatformServicesTest::countsAPageInSwapAndItsSharedLibrariesOnce()
+{
+    const QByteArray rollup = "5fa7606b2000-7ffe57107000 ---p 00000000 00:00 0  [rollup]\n"
+                              "Rss:               25600 kB\n"
+                              "Pss:                4096 kB\n"
+                              "Pss_Anon:          1024 kB\n"
+                              "Swap:            792576 kB\n"
+                              "SwapPss:         792576 kB\n";
+    const QByteArray status = "Name:\tQtWebEngineProc\n"
+                              "VmRSS:\t   25600 kB\n"
+                              "VmSwap:\t  792576 kB\n"
+                              "Threads:\t17\n";
+    QCOMPARE(omaweb::pageMemoryBytes(rollup, status), qint64(796672) * 1024);
+    // A process that has gone between the two reads holds nothing.
+    QCOMPARE(omaweb::pageMemoryBytes({}, {}), 0);
 }
 
 // The tests run with neither a window server nor a session bus, which is a

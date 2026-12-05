@@ -145,6 +145,9 @@ private slots:
     void theTabsPutAwaySparesAreSparedRelease();
     void withTheSettingOffNoPageIsReleased();
     void unloadReleasesEveryPageButTheOneOnShowAndTheSpared();
+    void unloadingTheSpaceOnShowReleasesPinsAndSparesWhatIsInUse();
+    void unloadingAnAwaySpaceReleasesThePageItWillShow();
+    void aPrivateWindowUnloadsNoSpace();
 };
 
 void FoldersTest::aFolderStandsBetweenThePinsAndTheOrdinaryTabs()
@@ -1185,6 +1188,86 @@ void FoldersTest::unloadReleasesEveryPageButTheOneOnShowAndTheSpared()
     controller->unloadFolder(folder);
     QCOMPARE(released.size(), 1);
     QCOMPARE(released.constFirst().constFirst().toStringList(), QStringList {idle});
+}
+
+// Unload Space is the Folder's Unload tabs widened to the whole Space: Pinned
+// tabs and Folder tabs go as well, and only what the reader is using stays.
+void FoldersTest::unloadingTheSpaceOnShowReleasesPinsAndSparesWhatIsInUse()
+{
+    QTemporaryDir root;
+    auto controller = openWindow(root);
+    const auto pinned = open(*controller, "pinned", false);
+    QVERIFY(controller->setTabPinned(pinned, true));
+    const auto kept = open(*controller, "kept");
+    QVERIFY(controller->setTabPinned(kept, true));
+    QVERIFY(controller->setTabKeepActive(kept, true));
+    const auto filed = open(*controller, "filed");
+    controller->createFolder(QStringLiteral("Reading"), {filed});
+    const auto loose = open(*controller, "loose");
+    const auto sounding = open(*controller, "sounding");
+    controller->reportTabPageState(sounding, QUrl(QStringLiteral("https://sounding.example")),
+        QStringLiteral("Sounding"), {}, false, true);
+    const auto agent = open(*controller, "agent");
+    controller->setAgentTabIds({agent});
+    const auto inspected = open(*controller, "inspected");
+    controller->toggleDeveloperTools();
+    const auto dragged = open(*controller, "dragged");
+    controller->setDraggedTab(dragged);
+    const auto left = open(*controller, "left");
+    const auto right = open(*controller, "right");
+    controller->activateTab(left);
+    QVERIFY(controller->addSplit(right));
+    controller->activateTab(left);
+    QVERIFY(controller->setPutAwayAfterSeconds(0));
+
+    QSignalSpy released(controller.get(), &BrowserController::tabPagesReleased);
+    controller->unloadSpace(controller->activeSpaceId());
+    QCOMPARE(released.size(), 1);
+    auto ids = released.constFirst().constFirst().toStringList();
+    ids.sort();
+    QStringList expected {pinned, filed, loose};
+    expected.sort();
+    QCOMPARE(ids, expected);
+}
+
+// An away Space shows nothing, so the tab it will show when it is back is
+// released with the rest and loads again then.
+void FoldersTest::unloadingAnAwaySpaceReleasesThePageItWillShow()
+{
+    QTemporaryDir root;
+    auto controller = openWindow(root);
+    const auto personal = controller->activeSpaceId();
+    const auto work = controller->createSpace(QStringLiteral("Work"));
+    QVERIFY(controller->switchSpace(work));
+    const auto pinned = open(*controller, "pinned", false);
+    QVERIFY(controller->setTabPinned(pinned, true));
+    const auto kept = open(*controller, "kept");
+    QVERIFY(controller->setTabPinned(kept, true));
+    QVERIFY(controller->setTabKeepActive(kept, true));
+    const auto agent = open(*controller, "agent");
+    controller->setAgentTabIds({agent});
+    const auto shown = open(*controller, "shown");
+    QVERIFY(controller->switchSpace(personal));
+
+    QSignalSpy released(controller.get(), &BrowserController::tabPagesReleased);
+    controller->unloadSpace(work);
+    QCOMPARE(released.size(), 1);
+    auto ids = released.constFirst().constFirst().toStringList();
+    ids.sort();
+    QStringList expected {pinned, shown};
+    expected.sort();
+    QCOMPARE(ids, expected);
+}
+
+void FoldersTest::aPrivateWindowUnloadsNoSpace()
+{
+    PrivateSessionFixture session;
+    auto controller = session.createController();
+    open(*controller, "one", false);
+    open(*controller, "two");
+    QSignalSpy released(controller.get(), &BrowserController::tabPagesReleased);
+    controller->unloadSpace(controller->activeSpaceId());
+    QCOMPARE(released.size(), 0);
 }
 
 QTEST_MAIN(FoldersTest)

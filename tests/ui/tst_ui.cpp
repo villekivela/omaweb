@@ -965,6 +965,9 @@ public slots:
         m_buildStageProbe = std::make_unique<BuildStageProbe>(engine->rootContext());
         engine->rootContext()->setContextProperty(
             QStringLiteral("buildStageProbe"), m_buildStageProbe.get());
+        // A process a test can name as a page's renderer and be sure is there.
+        engine->rootContext()->setContextProperty(
+            QStringLiteral("testProcessId"), QCoreApplication::applicationPid());
         engine->rootContext()->setContextProperty(QStringLiteral("theme"), m_theme.get());
         engine->rootContext()->setContextProperty(QStringLiteral("imageProbe"), m_imageProbe.get());
         engine->rootContext()->setContextProperty(QStringLiteral("cursorProbe"), &m_cursorProbe);

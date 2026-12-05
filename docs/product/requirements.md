@@ -29,6 +29,21 @@ contract for a capability, the variant reports that capability off
 - Only the active Space keeps live pages by default. A Pinned tab with Keep active enabled continues
   running while its Space is inactive, as do a tab in a Tab window and a tab while Developer tools
   remain attached. Omaweb identifies every retained tab and its resource cost.
+- A Space's other tabs keep their pages frozen while it is away. Unload Space releases every page of
+  one Space at once, Pinned tabs, Folder tabs and its active tab included. Each tab keeps its row,
+  its place, its Pinned state and its Folder, and its page loads again when it next comes on show,
+  as a restored tab does, so scroll position and page state are lost. It spares the tab on show and
+  the one beside it, Keep active, a tab in a Tab window, a tab making sound, the tab Developer tools
+  are attached to, a row being dragged and an Agent's tab while the Agent is attached. The command
+  list's Spaces group offers Unload Space for the Space on show and Unload with each other Space's
+  name, so an away Space is released without switching to it. Each Space's row in Settings has an
+  Unload button and shows what the Space's pages hold, such as "3 pages · 1.2 GB". A Private window
+  offers neither.
+- What a page holds is its renderer's memory in RAM and in swap: its proportional set size, which
+  counts the engine's shared libraries for its share rather than once per renderer, plus `VmSwap`. A
+  renderer drawing several of a Space's pages is counted once. A released page, and a page whose
+  renderer has ended, hold nothing. Settings' Keep active list, its Space rows and Telemetry's
+  memory per Space read the same figure.
 - `pop-out-tab` moves an ordinary or Pinned tab's live page into a Tab window, with no reload; a
   split's tab leaves its split, a Glance is kept as a tab first, Agent activity has no page to lend
   and stays, and a Private window has none. A Tab window that cannot build its page within five

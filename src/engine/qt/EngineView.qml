@@ -5215,6 +5215,9 @@ Item {
                              + ", exit code " + exitCode);
             // The dialog went with the page that showed it.
             root.forgetAgentDialog();
+            // Nothing draws the page now, and the id may soon name another
+            // process, so nothing is read of it (#997).
+            root.reportedRenderProcessPid = 0;
             root.rendererFailed(qsTr("Renderer stopped with exit code %1").arg(exitCode));
         }
 
