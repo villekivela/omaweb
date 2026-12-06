@@ -159,10 +159,12 @@ class EngineAndCapability(unittest.TestCase):
         # first that runs a view's scripts in a document reached by a link to
         # another site, or by Back or Forward across sites (#988), and
         # 6.140.0-5 the first whose renderer survives a page replacing a style
-        # sheet it has read only some rules of (#994). pacman upgrades Omaweb
-        # without the engine unless the dependency asks for a newer one.
+        # sheet it has read only some rules of (#994), and 6.140.0-6 the first
+        # that tells a page the colour scheme Omaweb sets for it, whatever the
+        # platform theme says (#1003). pacman upgrades Omaweb without the
+        # engine unless the dependency asks for a newer one.
         for pkgbuild in (SOURCE_PKGBUILD.read_text(), release_pkgbuild()):
-            self.assertIn(f"{ENGINE}>=6.140.0-5", depends(pkgbuild))
+            self.assertIn(f"{ENGINE}>=6.140.0-6", depends(pkgbuild))
 
     def test_no_architecture_gets_an_engine_linked_below_chrome(self) -> None:
         # 6.11.3-2 is the first x86_64 engine linked at ThinLTO's --lto-O2, as
