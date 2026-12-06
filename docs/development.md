@@ -288,17 +288,6 @@ against prints with an unparented dialog, which is a placement rather than a cra
 printing did before any of this. Rebuilding gives the dialog its parent back, which is what a Qt
 upgrade should be followed by anyway.
 
-The colour scheme a page is told goes through the platform theme on the same terms (#1003). Qt
-passes the Browser theme's scheme to the theme plugin and stores only what the plugin answers, and
-`qtengine`, which Omarchy 4.6 sets for every Qt application, answers nothing, so pages read light
-under a dark theme. `LinuxColorScheme.cpp` puts a theme in front of the desktop's that holds the
-requested scheme and passes every other answer through, by replacing Qt's private
-`QGuiApplicationPrivate::platform_theme`. Setting `QT_QPA_PLATFORMTHEME` instead would replace the
-fonts, palette, icons and dialogs too
-([ADR 0070](adr/0070-choose-files-through-the-desktops-file-chooser-portal.md)). The wrapper
-subclasses a QPA class, so it is put in place only on the Qt it was compiled against. On any other,
-the scheme is requested the plain way and a theme that drops it leaves pages light, as before.
-
 Pinning an exact `qt6-base` in the package would be the other answer, and it is worse: it makes the
 package unbuildable the day the distribution moves a patch release, which is a hard failure in place
 of a placement. CMake's warning about the private module is turned off around the one `find_package`

@@ -6,7 +6,6 @@
 #include "AppIcon.h"
 #include "BrowserController.h"
 #include "BrowserTheme.h"
-#include "ColorScheme.h"
 #include "ContentBlocker.h"
 #include "ControlSocket.h"
 #include "CssHighlighter.h"
@@ -86,6 +85,7 @@
 #include <QQmlContext>
 #include <QQuickWindow>
 #include <QStandardPaths>
+#include <QStyleHints>
 #include <QTimer>
 
 #include <optional>
@@ -456,7 +456,7 @@ std::unique_ptr<Shell> Shell::start(
     // the window colour decides it, and a theme that changes changes it.
     const auto followThemeColorScheme = [theme] {
         if (const auto scheme = omaweb::colorSchemeOf(theme->palette())) {
-            omaweb::setColorScheme(*scheme);
+            QGuiApplication::styleHints()->setColorScheme(*scheme);
         }
     };
     QObject::connect(theme, &ThemeController::paletteChanged, theme, followThemeColorScheme);

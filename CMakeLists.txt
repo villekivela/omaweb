@@ -875,7 +875,6 @@ add_library(omaweb-platform STATIC
     src/platform/AppIcon.h
     src/platform/BrowserTheme.cpp
     src/platform/BrowserTheme.h
-    src/platform/ColorScheme.h
     src/platform/DefaultBrowser.cpp
     src/platform/DefaultBrowser.h
     src/platform/DesktopTextScaling.cpp
@@ -936,7 +935,6 @@ if(APPLE)
     find_library(OMAWEB_USER_NOTIFICATIONS_FRAMEWORK UserNotifications REQUIRED)
     target_sources(omaweb-platform PRIVATE
         src/platform/RunningBrowser.cpp
-        src/platform/MacColorScheme.cpp
         src/platform/MacDesktopTextScaling.cpp
         src/platform/MacExternalProtocolHandler.mm
         src/platform/MacFileChooser.cpp
@@ -955,7 +953,6 @@ if(APPLE)
     )
 else()
     target_sources(omaweb-platform PRIVATE
-        src/platform/LinuxColorScheme.cpp
         src/platform/LinuxDefaultBrowser.cpp
         src/platform/LinuxDesktopTextScaling.cpp
         src/platform/LinuxFileChooser.cpp
@@ -990,10 +987,6 @@ else()
     # itself, which `qt6-base` already depends on. `LinuxTouchpadHold.cpp`
     # binds a protocol Qt leaves unbound with it too, through Qt's public
     # Wayland application interface.
-    #
-    # `LinuxColorScheme.cpp` stands in front of the platform theme so a colour
-    # scheme the desktop's theme drops still reaches pages (#1003). It subclasses
-    # a QPA class, so it stands there only on the Qt it was compiled against.
     target_link_libraries(omaweb-platform PRIVATE Qt6::DBus Qt6::GuiPrivate Qt6::Network)
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
@@ -2421,16 +2414,6 @@ if(BUILD_TESTING)
         )
         set_tests_properties(omaweb-file-chooser-portal PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_NO_XDG_DESKTOP_PORTAL=1"
-        )
-
-        # Qt's base platform theme, which the offscreen platform uses, drops a
-        # colour scheme request the way Omarchy's `qtengine` does (#1003).
-        qt_add_executable(omaweb-color-scheme-tests tests/platform/tst_colorscheme.cpp)
-        target_link_libraries(omaweb-color-scheme-tests PRIVATE omaweb-platform Qt6::Test)
-        omaweb_strict_target(omaweb-color-scheme-tests)
-        add_test(NAME omaweb-color-scheme COMMAND omaweb-color-scheme-tests)
-        set_tests_properties(omaweb-color-scheme PROPERTIES
-            ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
         )
 
         # The Desktop text scaling is read from the settings portal and
