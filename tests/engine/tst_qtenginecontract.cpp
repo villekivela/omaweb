@@ -1,6 +1,7 @@
 #include "BrowserController.h"
 #include "AgentCommand.h"
 #include "AgentConsole.h"
+#include "ColorScheme.h"
 #include "ContentBlocker.h"
 #include "SiteStyles.h"
 #include "QtCookiePolicy.h"
@@ -286,6 +287,7 @@ private slots:
     void qtDarkensAWhitePageWrittenInOklch();
     void qtCoversAPageWithAModernColourGroundInIt();
     void qtLeavesAPagesOwnDarkThemeAloneUnderADarkScheme();
+    void qtTellsPagesTheSchemeAPlatformThemeDrops();
     void qtCoversADarkenedPageInADarkColourWhenItsWindowReturns();
     void qtShowsNoWhiteFrameWhileADarkenedPageRedirects();
     void qtProfilesIsolateSiteStorage();
@@ -3681,6 +3683,44 @@ void QtEngineContractTest::qtLeavesAPagesOwnDarkThemeAloneUnderADarkScheme()
             QCOMPARE(plain, QColor(0xf5, 0xf5, 0xf5));
         }
     }
+}
+
+// Omarchy 4.6 runs every Qt application under the `qtengine` platform theme,
+// which drops Qt's colour scheme request, and pages were told light under a
+// dark theme (#1003). The offscreen platform's theme drops it the same way, so
+// nothing here announces the scheme: the page reads what Omaweb asked for, an
+// open page hears it change, and a page made afterwards reads the new one.
+void QtEngineContractTest::qtTellsPagesTheSchemeAPlatformThemeDrops()
+{
+    const QByteArray probe = "<!doctype html><script>"
+                             "const q = matchMedia('(prefers-color-scheme: dark)');"
+                             "const say = () => document.title = q.matches ? 'dark' : 'light';"
+                             "q.addEventListener('change', say); say();</script>";
+    SiteServer server({{"/probe", SiteServer::html(probe)}});
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    const auto restoreScheme
+        = qScopeGuard([] { omaweb::setColorScheme(Qt::ColorScheme::Unknown); });
+    omaweb::setColorScheme(Qt::ColorScheme::Dark);
+
+    ViewInWindow open;
+    QVERIFY(open.create(server.url("/probe")));
+    QVERIFY(QTest::qWaitForWindowExposed(&open.window));
+    const auto title
+        = [](ViewInWindow &shown) { return shown.adapter->property("pageTitle").toString(); };
+    QTRY_COMPARE_WITH_TIMEOUT(title(open), QStringLiteral("dark"), 10000);
+
+    omaweb::setColorScheme(Qt::ColorScheme::Light);
+    QTRY_COMPARE_WITH_TIMEOUT(title(open), QStringLiteral("light"), 10000);
+    omaweb::setColorScheme(Qt::ColorScheme::Dark);
+    QTRY_COMPARE_WITH_TIMEOUT(title(open), QStringLiteral("dark"), 10000);
+
+    // The engine reads Qt's scheme again for each page it makes, so a scheme
+    // that was only announced would come back light here.
+    ViewInWindow later;
+    QVERIFY(later.create(server.url("/probe")));
+    QVERIFY(QTest::qWaitForWindowExposed(&later.window));
+    QTRY_COMPARE_WITH_TIMEOUT(title(later), QStringLiteral("dark"), 10000);
+    QCOMPARE(title(open), QStringLiteral("dark"));
 }
 
 namespace {
