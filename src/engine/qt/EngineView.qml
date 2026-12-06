@@ -131,6 +131,30 @@ Item {
         webView.settings.forceDarkModeGroundColor = root.darkeningGroundColor;
         webView.settings.forceDarkModeTextColor = root.darkeningTextColor;
     }
+    // The colour scheme pages are told, by the rule Qt's is set by: dark under
+    // a ground below half lightness, and Unknown, which defers to the
+    // platform, when there is no palette. The engine takes it per view from patch 0036
+    // of villekivela/omaweb-qtwebengine-patches, over whatever the platform
+    // theme says, because a theme such as Omarchy 4.6's `qtengine` drops Qt's
+    // request and pages were told light under a dark theme (#1003). An engine
+    // from before has no such setting, and the scheme the shell asks Qt for is
+    // all a page is told there.
+    readonly property int pageColorScheme: {
+        const ground = root.themeColor("bg");
+        if (!ground)
+            return Qt.ColorScheme.Unknown;
+        return ground.hslLightness < 0.5 ? Qt.ColorScheme.Dark : Qt.ColorScheme.Light;
+    }
+    onPageColorSchemeChanged: {
+        root.applyColorScheme(webView);
+        root.applyColorScheme(root.developerToolsView);
+    }
+    readonly property bool engineSetsColorScheme: "preferredColorScheme" in webView.settings
+    // A change reaches the page on show, with no reload.
+    function applyColorScheme(view) {
+        if (view && root.engineSetsColorScheme)
+            view.settings.preferredColorScheme = root.pageColorScheme;
+    }
     // Where a ground lands when it is darkened by role: Dark Reader's background
     // mapping, which the engine draws a page's ground with, as
     // `RoleAwareColorFilter::Background` in patch 0033 of
@@ -1178,6 +1202,7 @@ Item {
         const view = root.developerToolsComponent.createObject(root);
         if (!view)
             return;
+        root.applyColorScheme(view);
         root.developerToolsView = view;
         webView.devToolsView = view;
         root.developerToolsAttached = true;
@@ -2611,6 +2636,7 @@ Item {
     Component.onCompleted: {
         root.completed = true;
         root.applyDarkeningColors();
+        root.applyColorScheme(webView);
         // Written once more with what it already holds, which takes the
         // binding off it: a script that changes from here on is put in by
         // installUserScript, and the binding must not write the collection

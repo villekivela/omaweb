@@ -286,6 +286,7 @@ private slots:
     void qtDarkensAWhitePageWrittenInOklch();
     void qtCoversAPageWithAModernColourGroundInIt();
     void qtLeavesAPagesOwnDarkThemeAloneUnderADarkScheme();
+    void qtTellsPagesThePalettesSchemeWhateverThePlatformSays();
     void qtCoversADarkenedPageInADarkColourWhenItsWindowReturns();
     void qtShowsNoWhiteFrameWhileADarkenedPageRedirects();
     void qtProfilesIsolateSiteStorage();
@@ -2606,13 +2607,15 @@ struct ViewInWindow {
     QQuickItem *webView = nullptr;
     QQuickWindow window;
 
-    bool create(const QUrl &url)
+    // Further properties are given as the view is made, as a tab host gives
+    // them.
+    bool create(const QUrl &url, QVariantMap properties = {})
     {
         QQmlComponent component(
             &engine, QUrl::fromLocalFile(QStringLiteral(OMAWEB_QT_ENGINE_VIEW_PATH)));
-        adapter.reset(component.createWithInitialProperties({
-            {QStringLiteral("profilePath"), profile.filePath(QStringLiteral("profile"))},
-        }));
+        properties.insert(
+            QStringLiteral("profilePath"), profile.filePath(QStringLiteral("profile")));
+        adapter.reset(component.createWithInitialProperties(properties));
         view = qobject_cast<QQuickItem *>(adapter.get());
         if (!view) {
             return false;
@@ -3681,6 +3684,57 @@ void QtEngineContractTest::qtLeavesAPagesOwnDarkThemeAloneUnderADarkScheme()
             QCOMPARE(plain, QColor(0xf5, 0xf5, 0xf5));
         }
     }
+}
+
+// Omarchy 4.6 runs every Qt application under the `qtengine` platform theme,
+// which drops Qt's colour scheme request, and pages were told light under a
+// dark theme (#1003). The offscreen platform's theme drops it the same way, so
+// nothing here asks Qt for a scheme: the view tells the engine its
+// palette's scheme, an open page follows a change, and a page made afterwards
+// and a platform that says light leave it as the palette says.
+void QtEngineContractTest::qtTellsPagesThePalettesSchemeWhateverThePlatformSays()
+{
+    const QByteArray probe = "<!doctype html><script>"
+                             "const q = matchMedia('(prefers-color-scheme: dark)');"
+                             "const say = () => document.title = q.matches ? 'dark' : 'light';"
+                             "q.addEventListener('change', say); say();</script>";
+    SiteServer server({{"/probe", SiteServer::html(probe)}});
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    const QVariantMap dark {{QStringLiteral("bg"), QStringLiteral("#1a1b26")},
+        {QStringLiteral("fg"), QStringLiteral("#a9b1d6")}};
+    const QVariantMap light {{QStringLiteral("bg"), QStringLiteral("#f5f5f5")},
+        {QStringLiteral("fg"), QStringLiteral("#222222")}};
+    const auto title
+        = [](ViewInWindow &shown) { return shown.adapter->property("pageTitle").toString(); };
+
+    ViewInWindow open;
+    QVERIFY(open.create(server.url("/probe")));
+    if (!open.adapter->property("engineSetsColorScheme").toBool()) {
+        QSKIP("The engine sets a page's colour scheme from patch 0036 of its series.");
+    }
+    open.adapter->setProperty("pagePalette", dark);
+    QVERIFY(QTest::qWaitForWindowExposed(&open.window));
+    QTRY_COMPARE_WITH_TIMEOUT(title(open), QStringLiteral("dark"), 10000);
+
+    open.adapter->setProperty("pagePalette", light);
+    QTRY_COMPARE_WITH_TIMEOUT(title(open), QStringLiteral("light"), 10000);
+    open.adapter->setProperty("pagePalette", dark);
+    QTRY_COMPARE_WITH_TIMEOUT(title(open), QStringLiteral("dark"), 10000);
+
+    // A desktop theme switch arrives as Qt's change of scheme, which the
+    // engine hands every page.
+    auto *styleHints = QGuiApplication::styleHints();
+    const auto restoreScheme = qScopeGuard(
+        [styleHints] { emit styleHints->colorSchemeChanged(styleHints->colorScheme()); });
+    emit styleHints->colorSchemeChanged(Qt::ColorScheme::Dark);
+    emit styleHints->colorSchemeChanged(Qt::ColorScheme::Light);
+
+    // Made with the palette, as a tab host makes a view.
+    ViewInWindow later;
+    QVERIFY(later.create(server.url("/probe"), {{QStringLiteral("pagePalette"), dark}}));
+    QVERIFY(QTest::qWaitForWindowExposed(&later.window));
+    QTRY_COMPARE_WITH_TIMEOUT(title(later), QStringLiteral("dark"), 10000);
+    QCOMPARE(title(open), QStringLiteral("dark"));
 }
 
 namespace {
