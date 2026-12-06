@@ -627,6 +627,12 @@ contract for a capability, the variant reports that capability off
   the Page scale and a tab's zoom multiply that. The values apply to every Space and Private window,
   reach open pages without a reload, and survive a restart. A page's own declarations are never
   overridden. The controls name their value, their default and their actions to accessibility tools.
+- A page is told the Browser theme's colour scheme: `matchMedia('(prefers-color-scheme: dark)')`
+  matches, and a page that declares `color-scheme: light dark` is drawn dark, when the theme's
+  window colour is below half lightness, and neither does otherwise. This holds whatever the
+  desktop's Qt platform theme says, Omarchy 4.6's `qtengine` included, which drops Qt's request
+  (#1003). It reaches every page, extension window and inspector, and a theme change reaches open
+  pages without a reload.
 - A page with no dark theme of its own stays bright under a dark Browser theme, and Page darkening
   draws it dark. Settings' interface section has a "Darken pages with no dark theme" switch in the
   pages group, above the page fonts. It is off by default, it does not follow the Browser theme, and
