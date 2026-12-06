@@ -2607,13 +2607,15 @@ struct ViewInWindow {
     QQuickItem *webView = nullptr;
     QQuickWindow window;
 
-    bool create(const QUrl &url)
+    // Further properties are given as the view is made, as a tab host gives
+    // them.
+    bool create(const QUrl &url, QVariantMap properties = {})
     {
         QQmlComponent component(
             &engine, QUrl::fromLocalFile(QStringLiteral(OMAWEB_QT_ENGINE_VIEW_PATH)));
-        adapter.reset(component.createWithInitialProperties({
-            {QStringLiteral("profilePath"), profile.filePath(QStringLiteral("profile"))},
-        }));
+        properties.insert(
+            QStringLiteral("profilePath"), profile.filePath(QStringLiteral("profile")));
+        adapter.reset(component.createWithInitialProperties(properties));
         view = qobject_cast<QQuickItem *>(adapter.get());
         if (!view) {
             return false;
@@ -3687,7 +3689,7 @@ void QtEngineContractTest::qtLeavesAPagesOwnDarkThemeAloneUnderADarkScheme()
 // Omarchy 4.6 runs every Qt application under the `qtengine` platform theme,
 // which drops Qt's colour scheme request, and pages were told light under a
 // dark theme (#1003). The offscreen platform's theme drops it the same way, so
-// nothing here asks Qt or announces a scheme: the view tells the engine its
+// nothing here asks Qt for a scheme: the view tells the engine its
 // palette's scheme, an open page follows a change, and a page made afterwards
 // and a platform that says light leave it as the palette says.
 void QtEngineContractTest::qtTellsPagesThePalettesSchemeWhateverThePlatformSays()
@@ -3707,8 +3709,7 @@ void QtEngineContractTest::qtTellsPagesThePalettesSchemeWhateverThePlatformSays(
 
     ViewInWindow open;
     QVERIFY(open.create(server.url("/probe")));
-    const auto *settings = open.webView->property("settings").value<QObject *>();
-    if (!settings || settings->metaObject()->indexOfProperty("preferredColorScheme") == -1) {
+    if (!open.adapter->property("engineSetsColorScheme").toBool()) {
         QSKIP("The engine sets a page's colour scheme from patch 0036 of its series.");
     }
     open.adapter->setProperty("pagePalette", dark);
@@ -3728,9 +3729,9 @@ void QtEngineContractTest::qtTellsPagesThePalettesSchemeWhateverThePlatformSays(
     emit styleHints->colorSchemeChanged(Qt::ColorScheme::Dark);
     emit styleHints->colorSchemeChanged(Qt::ColorScheme::Light);
 
+    // Made with the palette, as a tab host makes a view.
     ViewInWindow later;
-    QVERIFY(later.create(server.url("/probe")));
-    later.adapter->setProperty("pagePalette", dark);
+    QVERIFY(later.create(server.url("/probe"), {{QStringLiteral("pagePalette"), dark}}));
     QVERIFY(QTest::qWaitForWindowExposed(&later.window));
     QTRY_COMPARE_WITH_TIMEOUT(title(later), QStringLiteral("dark"), 10000);
     QCOMPARE(title(open), QStringLiteral("dark"));

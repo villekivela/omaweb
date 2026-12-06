@@ -132,8 +132,8 @@ Item {
         webView.settings.forceDarkModeTextColor = root.darkeningTextColor;
     }
     // The colour scheme pages are told, by the rule Qt's is set by: dark under
-    // a ground below half lightness, and Unknown, which leaves it to the
-    // platform, with no palette. The engine takes it per view from patch 0036
+    // a ground below half lightness, and Unknown, which defers to the
+    // platform, when there is no palette. The engine takes it per view from patch 0036
     // of villekivela/omaweb-qtwebengine-patches, over whatever the platform
     // theme says, because a theme such as Omarchy 4.6's `qtengine` drops Qt's
     // request and pages were told light under a dark theme (#1003). An engine
@@ -149,9 +149,10 @@ Item {
         root.applyColorScheme(webView);
         root.applyColorScheme(root.developerToolsView);
     }
+    readonly property bool engineSetsColorScheme: "preferredColorScheme" in webView.settings
     // A change reaches the page on show, with no reload.
     function applyColorScheme(view) {
-        if (view && "preferredColorScheme" in view.settings)
+        if (view && root.engineSetsColorScheme)
             view.settings.preferredColorScheme = root.pageColorScheme;
     }
     // Where a ground lands when it is darkened by role: Dark Reader's background

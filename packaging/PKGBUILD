@@ -48,8 +48,8 @@ depends=(
     # scripts in a document reached by a link to another site, or by Back or
     # Forward across sites (#988), and 6.140.0-5 the first whose renderer
     # survives a page replacing a style sheet it has read only some rules of
-    # (#994), and 6.140.0-6 the first that tells a page the colour scheme
-    # Omaweb sets for it whatever the platform theme says (#1003).
+    # (#994). 6.140.0-6 is the first that tells a page the colour scheme
+    # Omaweb sets for it, whatever the platform theme says (#1003).
     'omaweb-qtwebengine>=6.140.0-6'
     # Native Wayland is the primary display platform. X11 stays a fallback Qt
     # supplies through qt6-base.
