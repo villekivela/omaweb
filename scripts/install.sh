@@ -155,7 +155,11 @@ main() {
         # Omarchy's hook aborts `pacman -Syu` outside `omarchy update`, which snapshots, refreshes
         # keyrings and migrates. It runs as the reader and asks sudo itself. The databases it has
         # just synced make this install a full upgrade's tail, not a partial upgrade.
-        omarchy update -y </dev/null
+        # It asks from a pseudo-terminal of its own, which is fed from this stdin: with /dev/null
+        # there, nothing typed reaches sudo. Only --yes gets here with no terminal.
+        terminal=/dev/null
+        if { true <"$TTY"; } 2>/dev/null; then terminal=$TTY; fi
+        omarchy update -y <"$terminal"
         $as_root pacman -S --needed --noconfirm omaweb </dev/null
         say "Omaweb is installed. omarchy update keeps it current."
     else
