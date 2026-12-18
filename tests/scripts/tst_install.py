@@ -78,7 +78,12 @@ STUBS = {
     "sudo": 'echo "sudo $*" >> "$STAND_IN/log"\nexec "$@"\n',
     "pacman": 'echo "pacman $*" >> "$STAND_IN/log"\n',
     # Present only on an Omarchy machine, where the guard refuses a direct `pacman -Syu`.
-    "omarchy": 'echo "omarchy $*" >> "$STAND_IN/log"\n',
+    # It keeps the line it reads, as the real one passes its stdin to sudo's password prompt.
+    "omarchy": (
+        'echo "omarchy $*" >> "$STAND_IN/log"\n'
+        'read -r typed || typed=\n'
+        'printf %s "$typed" > "$STAND_IN/typed"\n'
+    ),
     "curl": (
         'echo "curl $*" >> "$STAND_IN/log"\n'
         'while [ $# -gt 1 ]; do\n'
@@ -223,6 +228,27 @@ class Install(unittest.TestCase):
                 self.assertFalse(any("-Syu" in line for line in machine.log), machine.log)
                 self.assertNotIn("-Syu omaweb", result.stdout)
                 self.assertIn("omarchy update", result.stdout)
+
+    def test_on_omarchy_the_updater_reads_the_password_from_the_terminal(self):
+        for shell in SHELLS:
+            for arguments in ((), ("--yes",)):
+                with self.subTest(shell, arguments=arguments):
+                    machine = self.stand_in(omarchy=True)
+                    result = machine.run(*arguments, answer="yes\n", shell=shell)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    typed = (machine.directory / "typed").read_text(encoding="utf-8")
+                    self.assertEqual(typed, "yes")
+
+    def test_on_omarchy_yes_installs_without_a_terminal(self):
+        for shell in SHELLS:
+            with self.subTest(shell):
+                machine = self.stand_in(omarchy=True)
+                result = machine.run("--yes", answer=None, shell=shell)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                # Empty, not a line of the script, which is what stdin holds under `| sh`.
+                typed = (machine.directory / "typed").read_text(encoding="utf-8")
+                self.assertEqual(typed, "")
+                self.assertEqual(machine.log[-1], "pacman -S --needed --noconfirm omaweb")
 
     def test_off_omarchy_it_upgrades_with_pacman_syu(self):
         machine = self.stand_in()
