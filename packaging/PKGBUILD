@@ -49,8 +49,10 @@ depends=(
     # Forward across sites (#988), and 6.140.0-5 the first whose renderer
     # survives a page replacing a style sheet it has read only some rules of
     # (#994). 6.140.0-6 is the first that tells a page the colour scheme
-    # Omaweb sets for it, whatever the platform theme says (#1003).
-    'omaweb-qtwebengine>=6.140.0-6'
+    # Omaweb sets for it, whatever the platform theme says (#1003), and
+    # 6.140.1-1 the first that carries Chromium's security fixes up to
+    # 158.0.8127.89 (#1008).
+    'omaweb-qtwebengine>=6.140.1-1'
     # Native Wayland is the primary display platform. X11 stays a fallback Qt
     # supplies through qt6-base.
     'qt6-wayland'
