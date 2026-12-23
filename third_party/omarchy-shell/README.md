@@ -20,14 +20,13 @@ Two things make an unedited copy work inside Omaweb:
   `Quickshell.Io` and `Quickshell.Services.Pipewire` types the kit imports — an
   environment lookup, a watched file, a process whose output a
   collector or a line splitter reads, a `Pipewire` singleton that offers no audio
-  source or sink, and the `Hyprland.rawEvent` signal `Style` connects to, declared and
-  never emitted. Its own qmldir for each URI goes to
-  the front of the engine's import path, so the real Quickshell that Omarchy
-  installs into Qt's qml directory does not claim the kit's imports instead. The
-  kit's layer-shell and Hyprland surfaces are out of scope, and so are the
-  components that need them (`Panel`, `PopupCard`, `KeyboardPanel`,
-  `MultiSelect`, `BarIconButton`, `SpeedTestOverlay`). The kit's `PulseAudio` singleton starts `pactl subscribe` when
-  it is created, which only `UntypedInput` does, and Omaweb instantiates neither. Upstream removed
+  source or sink, and the `Hyprland.rawEvent` signal `Style` connects to, declared and never
+  emitted. Its own qmldir for each URI goes to the front of the engine's import path, so the real
+  Quickshell that Omarchy installs into Qt's qml directory does not claim the kit's imports
+  instead. The kit's layer-shell and Hyprland surfaces are out of scope, and so are the components
+  that need them (`Panel`, `PopupCard`, `KeyboardPanel`, `MultiSelect`, `BarIconButton`,
+  `SpeedTestOverlay`). The kit's `PulseAudio` singleton starts `pactl subscribe` when it is
+  created, which only `UntypedInput` does, and Omaweb instantiates neither. Upstream removed
   `BackgroundVideo`, the kit's only QtMultimedia import, so `BackgroundMedia`
   draws stills and no kit component needs a Qt module Omaweb does not link.
 - **`src/ui/*.qml`** adapts components to Omaweb's call sites — keeping Omaweb's
