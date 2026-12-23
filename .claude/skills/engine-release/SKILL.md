@@ -78,16 +78,17 @@ source of truth for the routine; this skill runs it and reports.
    its score (#574). On 6.11.2 patch 0018 is what passes it. From 6.140.0, Qt's own setting does. It
    names the file it read, and a tree where it finds none fails, so a moved build layout shows.
 
-   The second pass runs four cases against a _stock_ engine, where each must fail or crash:
-   `serviceWorkerLocalization`, `enableAfterStoragePathChange`, `tabsWindowsAndScripting`,
-   `nativeMessaging`. A test that stopped failing on stock Qt has stopped proving anything, and that
-   is worth more attention than a test that went red. This pass is skipped where no stock engine is
-   installed, and it says so rather than passing quietly.
+   The second pass runs the cases `verify.sh` names in its stock loop against a _stock_ engine,
+   where each must fail or crash. A test that stopped failing on stock Qt has stopped proving
+   anything, and that is worth more attention than a test that went red. This pass is skipped where
+   no stock engine is installed, and it says so rather than passing quietly.
 
-   That list is narrower than the patches deserve. `webAccessibleResource`,
-   `loadAlreadyLoadedExtension` and `extensionDocumentClosesItsOwnWindow` each cover a patch that a
-   stock engine fails, and none is in it. Adding them is worth doing on a machine where the stock
-   comparison actually runs.
+   When Qt merges a fix the series carried, its test passes on a stock engine from that release on,
+   so take the case out of the loop in the same change that drops the patch.
+
+   That list is narrower than the patches deserve.
+   `loadingTheSamePathTwiceLeavesOneWorkingExtension` covers a patch that a stock engine fails, and
+   it is not in it. Adding it is worth doing on a machine where the stock comparison actually runs.
 
 6. **Package.** The build does this itself now, in the container that built the engine and on a
    machine of the right architecture, so `out/` holds an unsigned `.pkg.tar.*` beside the tarball
