@@ -174,14 +174,22 @@ TestCase {
         compare(Pipewire.defaultAudioSource, null);
     }
 
+    // `qs.Commons`' `PulseAudio` reads `Pipewire.defaultAudioSink` for the sink whose port it
+    // reports. Omaweb has no audio graph, so there is never a sink either. `PulseAudio` itself is
+    // never created: it starts `pactl subscribe` when it is.
+    function test_theShimOffersNoDefaultAudioSink() {
+        compare(Pipewire.defaultAudioSink, null);
+    }
+
     // `InputMethodState` and `UntypedInput` run a process whose output a `SplitParser` hands over
-    // a line at a time, with an `environment` and an `onExited`.
+    // a line at a time, with an `environment`, an `onStarted` and an `onExited`.
     Component {
         id: lineProcessComponent
 
         Process {
             property var lines: []
             property int exits: 0
+            property int starts: 0
             command: ["sh", "-c", "printf 'one\\ntwo\\n'; printf '%s\\n' \"$OMAWEB_SHIM_TEST\""]
             environment: ({
                               "OMAWEB_SHIM_TEST": "three"
@@ -189,6 +197,7 @@ TestCase {
             stdout: SplitParser {
                 onRead: line => lines = lines.concat([String(line)])
             }
+            onStarted: starts++
             onExited: exits++
         }
     }
@@ -197,6 +206,7 @@ TestCase {
         const process = createTemporaryObject(lineProcessComponent, testCase);
         process.running = true;
         tryCompare(process, "exits", 1);
+        compare(process.starts, 1);
         compare(process.lines, ["one", "two", "three"]);
     }
 
@@ -321,14 +331,16 @@ TestCase {
 
     // Every kit animation runs for `Style.duration(ms)`, which is 0 under `reduceMotion`. The
     // kit sets that from `hyprctl` alone, after startup; Omaweb's answer is `SystemMotion`'s,
-    // which also hears the portal, GNOME and macOS, so it is pushed in and outlasts the kit's.
+    // which also hears the portal, GNOME and macOS, so it is pinned as the kit's
+    // `reduceMotionOverride`, which `hyprlandReduceMotion` cannot overwrite.
     function test_theKitStillsWhenTheDesktopAsksForLessMotion() {
         const reduced = SystemMotion.reduced;
         SystemMotion.reduced = true;
         compare(Style.reduceMotion, true);
         compare(Style.duration(120), 0);
 
-        Style.reduceMotion = false;
+        // Hyprland's own answer, read after startup, no longer overwrites Omaweb's.
+        Style.hyprlandReduceMotion = false;
         compare(Style.reduceMotion, true);
 
         SystemMotion.reduced = false;

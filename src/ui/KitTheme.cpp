@@ -121,7 +121,7 @@ KitTheme::KitTheme(
             qWarning("SystemMotion's reduced no longer reports changes, so the Omarchy kit's "
                      "controls will not follow the desktop's motion preference.");
         }
-        followResets(m_style, {QStringLiteral("reduceMotion")});
+        followResets(m_style, {QStringLiteral("reduceMotionOverride")});
     }
     apply();
 }
@@ -197,10 +197,12 @@ void KitTheme::apply()
         size = m_fonts->interfaceFontSize();
     }
     assign(m_style, QStringLiteral("fontBaseSize"), size);
-    // The kit hears only `hyprctl`'s `animations:enabled`. Omaweb's chrome stills for any of the
-    // desktop's answers, and the kit's controls take the same one.
+    // The kit's own `reduceMotion` is read-only and hears only `hyprctl`'s `animations:enabled`.
+    // Omaweb's chrome stills for any of the desktop's answers, and the kit's controls take the
+    // same one, pinned as the override that `hyprlandReduceMotion` cannot overwrite.
     if (m_systemMotion) {
-        assign(m_style, QStringLiteral("reduceMotion"), m_systemMotion->property("reduced"));
+        assign(
+            m_style, QStringLiteral("reduceMotionOverride"), m_systemMotion->property("reduced"));
     }
     if (m_drivesSurfaces) {
         // Color draws the surfaces from its values and Style the controls from

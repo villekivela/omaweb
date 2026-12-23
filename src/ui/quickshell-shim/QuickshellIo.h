@@ -124,6 +124,7 @@ signals:
     void environmentChanged();
     void stdinEnabledChanged();
     void standardOutputChanged();
+    void started();
     void exited(int exitCode, int exitStatus);
 
 private:
