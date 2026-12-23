@@ -128,15 +128,28 @@ page that replaces a style sheet it has read only some rules of keeps its render
 own fix in the engine series ([#994](https://github.com/villekivela/omaweb/issues/994)), and Omaweb
 needs engine 6.140.0-5 for both.
 
-[v0.26.0](https://github.com/villekivela/omaweb/milestone/29) is the release in progress, for Spaces
-the reader is not using. Three faults that leave an away Space's pages alive or running are fixed
-first ([#996](https://github.com/villekivela/omaweb/issues/996)). Then Unload Space releases every
-page of a Space at once, and Settings and Telemetry show what each Space holds in memory, swap
-included ([#997](https://github.com/villekivela/omaweb/issues/997)), which follows #996 because both
-change how the engine host freezes and releases pages. Omaweb exits with an error rather than
+[v0.26.0](https://github.com/villekivela/omaweb/releases/tag/v0.26.0) shipped on 2026-12-05, for
+Spaces the reader is not using. Three faults that left an away Space's pages alive or running are
+fixed ([#996](https://github.com/villekivela/omaweb/issues/996)). Unload Space releases every page
+of a Space at once, and Settings and Telemetry show what each Space holds in memory, swap included
+([#997](https://github.com/villekivela/omaweb/issues/997)). Omaweb exits with an error rather than
 crashing when the kit's QML fails to load
 ([#982](https://github.com/villekivela/omaweb/issues/982)), and the Omarchy kit catches up with
 quattro ([#987](https://github.com/villekivela/omaweb/issues/987)).
+[v0.26.1](https://github.com/villekivela/omaweb/releases/tag/v0.26.1) shipped on 2026-12-06. Pages
+are told the Browser theme's colour scheme under Omarchy 4.6
+([#1003](https://github.com/villekivela/omaweb/issues/1003)), and Omaweb needs engine 6.140.0-6 for
+it.
+
+[v0.26.2](https://github.com/villekivela/omaweb/milestone/31) is the release in progress, for
+Chromium's security fixes. The patch series is rebased onto QtWebEngine 6.140.1 first, without the
+three patches Qt has merged ([#1009](https://github.com/villekivela/omaweb/issues/1009)). The engine
+is then built and published, and the security baseline is raised to it
+([#1008](https://github.com/villekivela/omaweb/issues/1008)), with Chromium's fixes up to
+158.0.8127.89. While the engine builds, the Omarchy kit catches up with quattro
+([#1007](https://github.com/villekivela/omaweb/issues/1007)), and the installer lets
+`omarchy update` read the sudo password ([#1010](https://github.com/villekivela/omaweb/pull/1010)),
+a fix from outside the project. Neither holds the release.
 
 What makes Omaweb beta is not yet decided. The milestones are the planned work, not a gate.
 
