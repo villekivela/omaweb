@@ -1,7 +1,7 @@
 {
   "version": 1,
   "reviewed": "2026-11-15",
-  "qtwebengine": "6.140.0",
+  "qtwebengine": "6.140.1",
   "chromium": "140.0.7339.264",
   "chromiumSecurityPatch": "157.0.8103.50",
   "notes": [
