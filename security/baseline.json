@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "reviewed": "2026-11-15",
+  "reviewed": "2026-12-23",
   "qtwebengine": "6.140.1",
   "chromium": "140.0.7339.264",
-  "chromiumSecurityPatch": "157.0.8103.50",
+  "chromiumSecurityPatch": "158.0.8127.89",
   "notes": [
     "A supported Omaweb build uses this approved engine baseline.",
     "Settings marks builds below it as unsupported previews.",
