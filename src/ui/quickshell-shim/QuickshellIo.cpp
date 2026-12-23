@@ -119,6 +119,7 @@ Process::Process(QObject *parent)
             m_standardOutput->append(m_process.readAllStandardOutput());
         }
     });
+    connect(&m_process, &QProcess::started, this, &Process::started);
     connect(
         &m_process, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus status) {
             finish();
